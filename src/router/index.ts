@@ -2,6 +2,7 @@ import {createRouter, createWebHistory} from 'vue-router'
 import UserHome from "../views/end_user/UserHome.vue";
 import pages from "./pages.ts";
 import UserLogin from "../views/auth/UserLogin.vue";
+import UserRegister from "../views/auth/UserRegister.vue";
 
 const routes = [
     {
@@ -12,6 +13,10 @@ const routes = [
     {
         ...pages.userLogin,
         component: UserLogin
+    },
+    {
+        ...pages.userRegister,
+        component: UserRegister
     }
 ]
 

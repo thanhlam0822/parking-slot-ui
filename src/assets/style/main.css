@@ -1,1 +1,5 @@
 @import "reset-css.css";
+
+body {
+    font-family: 'Space Grotesk', sans-serif;
+}
