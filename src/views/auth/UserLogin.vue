@@ -72,6 +72,7 @@
     const {valid} = await form.value.validate();
     if (valid) {
       await login();
+      navigateToHomePage();
     }
   }
 
@@ -81,6 +82,10 @@
 
   function navigateToRegisterPage() {
     router.push(pages.userRegister.path);
+  }
+
+  function navigateToHomePage() {
+    router.push(pages.userHome.path);
   }
 </script>
 <style scoped lang="scss">

@@ -6,8 +6,7 @@ import UserRegister from "../views/auth/UserRegister.vue";
 
 const routes = [
     {
-        path: '/',
-        name: 'Home',
+        ...pages.userHome,
         component: UserHome
     },
     {
