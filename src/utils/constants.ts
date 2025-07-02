@@ -1,8 +1,13 @@
 export default {
+    USER_TOKEN_KEY: "USER_TOKEN",
+    USER_DATA_KEY: "USER_DATA",
     EMAIL_REGREX: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
     EMAIL_REQUIRED: "Email is required",
     PASSWORD_REQUIRED: "Password is required",
     NAME_REQUIRED: "Name is required",
     INVALID_EMAIL: "Invalid email",
-    DATE_FORMAT: "YYYY-MM-DD"
+    DATE_FORMAT: "YYYY-MM-DD",
+    FIELD_REQUIRED: "This field is required",
+    INVALID_LATITUDE: "Invalid latitude",
+    INVALID_LONGITUDE: "Invalid longitude"
 }

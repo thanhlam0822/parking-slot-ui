@@ -3,3 +3,7 @@
 body {
     font-family: 'Space Grotesk', sans-serif;
 }
+
+.leaflet-control-attribution.leaflet-control {
+    display: none !important;
+}

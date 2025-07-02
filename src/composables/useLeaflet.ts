@@ -2,8 +2,14 @@ import * as L from "leaflet";
 import {LocateControl} from "leaflet.locatecontrol";
 import {ref} from 'vue';
 import parkingIconUrl from '@/assets/icons/parking-lot-icon1.png'
+
 export function useLeaflet() {
     const map = ref<L.Map | null>();
+    const currentMarker = ref<L.Marker | null>(null);
+    const currentLocation = ref({
+        lat: "",
+        lng: ""
+    })
 
     function initMap() {
         map.value = L.map('map', {
@@ -22,6 +28,26 @@ export function useLeaflet() {
                 enableHighAccuracy: true,
             },
         });
+
+        locateControl.addTo(map.value);
+        locateControl.start();
+    }
+
+    function initMapEvent() {
+        map.value?.on('click', getLocation)
+    }
+
+    function getLocation(e: any) {
+        const {lat, lng} = e.latlng;
+        currentLocation.value.lat = lat;
+        currentLocation.value.lng = lng;
+        if (currentMarker.value) {
+            currentMarker.value.remove()
+        }
+        currentMarker.value = L.marker([lat, lng]).addTo(map.value!)
+    }
+
+    function mockParkingLot() {
         const locations = [
             {lat: 21.0285, lng: 105.8542, name: 'Hồ Gươm'},
             {lat: 21.0307, lng: 105.8471, name: 'Nhà thờ Lớn'},
@@ -40,11 +66,12 @@ export function useLeaflet() {
                 .addTo(map.value!)
                 .bindPopup(`<b>${loc.name}</b>`);
         });
-        locateControl.addTo(map.value);
-        locateControl.start();
     }
 
     return {
-        initMap
+        initMap,
+        initMapEvent,
+        mockParkingLot,
+        currentLocation
     }
 }

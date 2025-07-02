@@ -48,7 +48,9 @@
   import {useRouter} from "vue-router";
   import pages from "../../router/pages.ts";
   import AuthApi from "../../api/auth-api.ts";
+  import {useAuth} from "@/composables/useAuth.ts";
 
+  const auth = useAuth();
   const router = useRouter();
   const formData = ref({
     email: '',
@@ -77,7 +79,8 @@
   }
 
   async function login() {
-    return await AuthApi.login(formData.value.email, formData.value.password);
+    const token = await AuthApi.login(formData.value.email, formData.value.password);
+    auth.setToken(token);
   }
 
   function navigateToRegisterPage() {
