@@ -1,5 +1,10 @@
 <template>
-  <button @click="registerParkingLot">test</button>
+  <v-breadcrumbs>
+    <v-breadcrumbs-item :to="{ path: '/' }">
+      <v-icon start size="20">mdi-home</v-icon>
+      Home
+    </v-breadcrumbs-item>
+  </v-breadcrumbs>
   <div class="form-container">
     <div class="icon-container">
       <div class="icon-wrapper">
@@ -98,7 +103,10 @@
   import {ref} from "vue";
   import constants from "@/utils/constants.ts";
   import parkingLotApi from "@/api/parking-lot-api.ts";
+  import {useRouter} from "vue-router";
+  import pages from "@/router/pages.ts";
 
+  const router = useRouter();
   const selectLocationDialog = ref(SelectLocationDialog);
   const form = ref();
   const formData = ref({
@@ -140,12 +148,17 @@
   async function submit() {
     const {valid} = await form.value.validate();
     if (valid) {
-
+      await registerParkingLot();
+      redirectToHomePage();
     }
   }
 
   async function registerParkingLot() {
-    await parkingLotApi.create();
+    await parkingLotApi.create(formData.value);
+  }
+
+  function redirectToHomePage() {
+    router.push(pages.userHome.path);
   }
 </script>
 <style scoped lang="scss">

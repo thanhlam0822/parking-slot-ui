@@ -4,6 +4,7 @@ import pages from "./pages.ts";
 import UserLogin from "../views/auth/UserLogin.vue";
 import UserRegister from "../views/auth/UserRegister.vue";
 import RegisterParkingLotForm from "../views/parking_lot/RegisterParkingLotForm.vue";
+import AdminLogin from "../views/admin/auth/AdminLogin.vue";
 
 const routes = [
     {
@@ -21,6 +22,10 @@ const routes = [
     {
         ...pages.registerParkingLot,
         component: RegisterParkingLotForm
+    },
+    {
+        ...pages.adminLogin,
+        component: AdminLogin
     }
 ]
 

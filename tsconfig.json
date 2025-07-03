@@ -1,9 +1,15 @@
 {
   "files": [],
   "compilerOptions": {
+    "baseUrl": ".",
     "types": [
       "vuetify"
-    ]
+    ],
+    "paths": {
+      "@/*": [
+        "src/*"
+      ]
+    }
   },
   "references": [
     {
