@@ -14,6 +14,11 @@ class AuthApi {
         })
         return data;
     }
+
+    async isAuthenticated() {
+        const {data} = await request.get("/auth/is-authenticated")
+        return data;
+    }
 }
 
 export default new AuthApi();

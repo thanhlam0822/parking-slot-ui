@@ -5,6 +5,9 @@ import UserLogin from "../views/auth/UserLogin.vue";
 import UserRegister from "../views/auth/UserRegister.vue";
 import RegisterParkingLotForm from "../views/parking_lot/RegisterParkingLotForm.vue";
 import AdminLogin from "../views/admin/auth/AdminLogin.vue";
+import AdminLayout from "../views/admin/AdminLayout.vue";
+import AdminHome from "../views/admin/auth/AdminHome.vue";
+import ParkingLotManagement from "../views/admin/parking_lot/ParkingLotManagement.vue";
 
 const routes = [
     {
@@ -26,6 +29,20 @@ const routes = [
     {
         ...pages.adminLogin,
         component: AdminLogin
+    },
+    {
+        ...pages.adminLayout,
+        component: AdminLayout,
+        children: [
+            {
+                ...pages.adminHome,
+                component: AdminHome
+            },
+            {
+                ...pages.parkingLotManagement,
+                component: ParkingLotManagement
+            }
+        ]
     }
 ]
 

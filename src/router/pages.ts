@@ -3,7 +3,10 @@ const pages = {
     userLogin: {name: 'User Login', path: '/login'},
     userRegister: {name: 'User register', path: '/register'},
     registerParkingLot: {name: 'Register parking lot', path: '/register-parking-lot'},
-    adminLogin: {name: "Admin Login", path: "/admin"}
+    adminLayout: {name: "Admin Layout", path: "/admin"},
+    adminLogin: {name: "Admin login", path: "/admin/login"},
+    adminHome: {name: "Admin home", path: "/admin/home"},
+    parkingLotManagement: {name: "Parking Lot Management", path: "/admin/parking-lot-management"}
 }
 
 export default pages
