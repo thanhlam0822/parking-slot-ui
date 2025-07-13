@@ -48,7 +48,7 @@
 </template>
 
 <script setup lang="ts">
-  import {computed, ref} from 'vue'
+  import {computed, ref, defineExpose} from 'vue'
   import pages from "@/router/pages.ts";
   import {useRoute} from "vue-router";
 
@@ -70,6 +70,10 @@
   const selectedItem = computed(() => {
     const matchedItem = menuItems.find(item => item.to && route.path.startsWith(item.to))
     return matchedItem?.title ?? 'Home'
+  })
+
+  defineExpose({
+    isCollapsed
   })
 </script>
 

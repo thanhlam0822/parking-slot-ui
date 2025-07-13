@@ -28,6 +28,9 @@
       <template #header.createdTime>
         <strong>Created Time</strong>
       </template>
+      <template #header.actions>
+
+      </template>
       <template #item.gmail="{ item }">
         {{ item?.gmail }}
       </template>
@@ -44,8 +47,10 @@
         {{ item?.parkingLot.address }}
       </template>
       <template #item.locationOnMap="{ item }">
-        {{ item?.parkingLot.longitude }}
-        {{ item?.parkingLot.latitude }}
+        <div class="show-parking-lot-btn"
+             @click="showParkingLotOnMap(item?.parkingLot.longitude,item?.parkingLot.latitude )">
+          <v-icon>mdi-map-legend</v-icon>
+        </div>
       </template>
       <template #item.totalSlots="{ item }">
         {{ item?.parkingLot.totalSlots }}
@@ -56,13 +61,31 @@
       <template #item.createdTime="{ item }">
         {{ dayjs(item?.parkingLot.createdAt).format('YYYY-MM-DD HH:mm:ss') }}
       </template>
+      <template #item.actions="{ item }">
+        <div class="action-buttons">
+          <v-icon size="32" color="blue" @click="openConfirmParkingLotDialog(false)">
+            mdi-check
+          </v-icon>
+          <v-icon size="32" color="red" @click="openConfirmParkingLotDialog(true)">
+            mdi-close
+          </v-icon>
+        </div>
+      </template>
     </v-data-table>
+  </div>
+  <div>
+    <show-parking-lot-dialog ref="showParkingLotDialog"/>
+  </div>
+  <div>
+    <confirm-parking-lot-dialog ref="confirmParkingLotDialog"/>
   </div>
 </template>
 <script setup lang="ts">
   import ParkingLotApi from "@/api/parking-lot-api.ts";
   import {ref, onMounted} from "vue";
   import dayjs from "dayjs";
+  import ShowParkingLotDialog from "@/views/admin/parking_lot/components/ShowParkingLotDialog.vue";
+  import ConfirmParkingLotDialog from "@/views/admin/parking_lot/components/ConfirmParkingLotDialog.vue";
 
   const data = ref([]);
   const headers = ref([
@@ -74,18 +97,37 @@
     {text: 'Location On Map', value: 'locationOnMap'},
     {text: 'Total Slots', value: 'totalSlots'},
     {text: 'Price Per Hour', value: 'pricePerHour'},
-    {text: 'Created Time', value: 'createdTime'}
+    {text: 'Created Time', value: 'createdTime'},
+    {text: '', value: 'actions', sortable: false}
   ])
-
+  const showParkingLotDialog = ref();
+  const confirmParkingLotDialog = ref();
   onMounted(getUnverifiedParkingLots)
 
   async function getUnverifiedParkingLots() {
     const {content} = await ParkingLotApi.getUnverifiedParkingLots(0, 100);
     data.value = content;
+  }
 
+  function showParkingLotOnMap(longitude: number, latitude: number) {
+    showParkingLotDialog.value?.show(longitude, latitude);
+  }
+
+  function openConfirmParkingLotDialog(isReject: boolean) {
+    confirmParkingLotDialog.value?.show(isReject);
   }
 </script>
 
 <style scoped lang="scss">
+  .show-parking-lot-btn {
+    text-align: center;
+    cursor: pointer;
+  }
 
+  .action-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+  }
 </style>
