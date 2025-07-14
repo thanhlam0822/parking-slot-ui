@@ -14,6 +14,14 @@ class AuthApi {
         });
         return data;
     }
+
+    async verifyParkingLot(payload: any) {
+        await request.post("/parking-lot-service/parking-lot-verification/verify-parking-lot", payload);
+    }
+
+    async rejectParkingLot(payload: any) {
+        await request.post("/parking-lot-service/parking-lot-verification/reject-parking-lot", payload);
+    }
 }
 
 export default new AuthApi();

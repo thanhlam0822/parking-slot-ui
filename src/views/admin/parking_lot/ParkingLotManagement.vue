@@ -63,10 +63,12 @@
       </template>
       <template #item.actions="{ item }">
         <div class="action-buttons">
-          <v-icon size="32" color="blue" @click="openConfirmParkingLotDialog(false)">
+          <v-icon size="32" color="blue"
+                  @click="openConfirmParkingLotDialog(false,item.parkingLot.id,item.parkingLotVerification.id)">
             mdi-check
           </v-icon>
-          <v-icon size="32" color="red" @click="openConfirmParkingLotDialog(true)">
+          <v-icon size="32" color="red"
+                  @click="openConfirmParkingLotDialog(true,item.parkingLot.id,item.parkingLotVerification.id)">
             mdi-close
           </v-icon>
         </div>
@@ -77,7 +79,7 @@
     <show-parking-lot-dialog ref="showParkingLotDialog"/>
   </div>
   <div>
-    <confirm-parking-lot-dialog ref="confirmParkingLotDialog"/>
+    <confirm-parking-lot-dialog ref="confirmParkingLotDialog" @reload-table="getUnverifiedParkingLots"/>
   </div>
 </template>
 <script setup lang="ts">
@@ -113,8 +115,8 @@
     showParkingLotDialog.value?.show(longitude, latitude);
   }
 
-  function openConfirmParkingLotDialog(isReject: boolean) {
-    confirmParkingLotDialog.value?.show(isReject);
+  function openConfirmParkingLotDialog(isReject: boolean, parkingLot: number, verificationId: number) {
+    confirmParkingLotDialog.value?.show(isReject, parkingLot, verificationId);
   }
 </script>
 

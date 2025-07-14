@@ -13,6 +13,7 @@
           </div>
           <div class="note-wrapper">
             <v-text-field type="textarea"
+                          v-model="note"
                           placeholder="Note if necessary"
                           variant="outlined" class="note-input"/>
           </div>
@@ -27,24 +28,63 @@
   </div>
 </template>
 <script setup lang="ts">
-  import {ref} from 'vue';
+  import {ref, defineEmits} from 'vue';
+  import ParkingLotApi from "@/api/parking-lot-api.ts";
 
   const dialogVisible = ref(false);
   const isReject = ref(false);
+  const note = ref('');
+  const parkingLotId = ref();
+  const verificationId = ref();
+  const emits = defineEmits([
+    'reload-table'
+  ])
 
-  function show(isRejectValue: boolean) {
+  function show(isRejectValue: boolean, parkingLotIdValue: number, verificationIdValue: number) {
     dialogVisible.value = true;
     isReject.value = isRejectValue;
+    parkingLotId.value = parkingLotIdValue;
+    verificationId.value = verificationIdValue;
   }
 
   function hide() {
     dialogVisible.value = false;
   }
 
-  function submit() {
-    if (isReject.value) {
-
+  async function submit() {
+    try {
+      if (isReject.value) {
+        await rejectParkingLot();
+        return;
+      }
+      await verifyParkingLot();
+    } catch (e) {
+      console.log(e)
+    } finally {
+      hide();
+      reloadTable();
     }
+  }
+
+  async function rejectParkingLot() {
+    const payload = {
+      verificationId: verificationId.value,
+      note: note.value
+    }
+    await ParkingLotApi.rejectParkingLot(payload);
+  }
+
+  async function verifyParkingLot() {
+    const payload = {
+      parkingLotId: parkingLotId.value,
+      verificationId: verificationId.value,
+      note: note.value
+    }
+    await ParkingLotApi.verifyParkingLot(payload);
+  }
+
+  function reloadTable() {
+    emits('reload-table');
   }
 
   defineExpose({

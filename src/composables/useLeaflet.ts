@@ -69,7 +69,6 @@ export function useLeaflet() {
     }
 
     function showParkingLotByLocation(longitude: number, latitude: number) {
-        console.log(map.value)
         if (!longitude || !latitude) return;
         L.marker([latitude, longitude], {icon: customIcon})
             .addTo(map.value!);
