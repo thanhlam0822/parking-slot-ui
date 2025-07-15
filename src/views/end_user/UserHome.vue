@@ -1,5 +1,30 @@
 <template>
   <div class="map-container">
+    <div class="search-wrapper">
+      <v-autocomplete
+          v-model="keyword"
+          :items="result"
+          class="search-parking-lot"
+          variant="solo"
+          density="compact"
+          :loading="loading"
+          @update:search="onSearchUpdate"
+          @change="onItemSelected"
+      >
+        <template #item="{ item }">
+          <div style="display: flex;justify-content: space-between;padding: 10px 20px">
+            <div>
+              {{ item.value.name }}
+            </div>
+            <div>
+              {{ item.value.status }}
+            </div>
+          </div>
+        </template>
+      </v-autocomplete>
+
+    </div>
+
     <div id="map"/>
     <div style="display: flex" class="btn-container">
       <v-btn icon @click="navigateToRegisterParkingLotPage">
@@ -11,24 +36,62 @@
 </template>
 
 <script setup lang="ts">
-  import {onMounted} from 'vue';
+  import {onMounted, ref, watch} from 'vue';
   import {useLeaflet} from "@/composables/useLeaflet.ts";
   import {useRouter} from "vue-router";
   import pages from "@/router/pages.ts";
+  import ParkingLotApi from "@/api/parking-lot-api.ts";
+  import {useDebounceFn} from '@vueuse/core';
 
   const leaflet = useLeaflet();
   const router = useRouter();
-  onMounted(() => {
-    leaflet.initMap();
-    leaflet.mockParkingLot()
-    leaflet.initMapEvent();
-  })
+  const keyword = ref();
+  const loading = ref(false);
+  const result = ref([]);
 
   function navigateToRegisterParkingLotPage() {
     router.push(pages.registerParkingLot.path);
   }
-</script>
 
+  const filterParkingLots = async () => {
+    loading.value = true;
+    const payload = {
+      latitude: leaflet.currentLatitude.value,
+      longitude: leaflet.currentLongitude.value,
+      keyword: keyword.value
+    };
+
+    try {
+      result.value = await ParkingLotApi.filterParkingLots(payload);
+    } catch (err) {
+      console.error('Search error:', err);
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const debouncedSearch = useDebounceFn(filterParkingLots, 500);
+
+  function onSearchUpdate(val: string) {
+    keyword.value = val;
+  }
+
+  function onItemSelected(selected: any) {
+    console.log('Selected item:', selected);
+    // Nếu bạn muốn điều hướng, hoặc xử lý gì đó với selected:
+    // router.push(`/parking-lot/${selected.id}`);
+  }
+
+  watch(keyword, () => {
+    debouncedSearch();
+  });
+
+  onMounted(async () => {
+    await leaflet.getCurrentPosition();
+    leaflet.initMap();
+    await leaflet.getParkingLots();
+  })
+</script>
 <style lang="scss" scoped>
   #map-container {
     position: relative;
@@ -53,5 +116,32 @@
     position: absolute;
     bottom: 5px;
     right: 10px;
+  }
+
+  :deep {
+    a.leaflet-bar-part.leaflet-bar-part-single {
+      position: absolute;
+      top: 60px;
+      left: -5px;
+    }
+  }
+
+  .search-parking-lot {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999;
+    width: 95%
+  }
+
+  .suggestions-list {
+    position: absolute;
+    top: 122px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999;
+    width: 95%;
+    height: auto;
   }
 </style>

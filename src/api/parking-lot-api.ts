@@ -22,6 +22,21 @@ class AuthApi {
     async rejectParkingLot(payload: any) {
         await request.post("/parking-lot-service/parking-lot-verification/reject-parking-lot", payload);
     }
+
+    async getParkingLots(latitude: number, longitude: number) {
+        const {data} = await request.get("/parking-lot-service/parking-lot/get-nearest-parking-lots", {
+            params: {
+                latitude: latitude,
+                longitude: longitude
+            }
+        })
+        return data;
+    }
+
+    async filterParkingLots(payload: any) {
+        const {data} = await request.post("/parking-lot-service/parking-lot/filter-parking-lots", payload)
+        return data;
+    }
 }
 
 export default new AuthApi();

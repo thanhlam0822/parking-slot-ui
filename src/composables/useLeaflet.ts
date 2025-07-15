@@ -2,6 +2,7 @@ import * as L from "leaflet";
 import {LocateControl} from "leaflet.locatecontrol";
 import {ref} from 'vue';
 import parkingIconUrl from '@/assets/icons/parking-lot-icon1.png'
+import ParkingLotApi from "../api/parking-lot-api.ts";
 
 const customIcon = L.icon({
     iconUrl: parkingIconUrl,
@@ -9,6 +10,8 @@ const customIcon = L.icon({
     iconAnchor: [16, 32],
     popupAnchor: [0, -32]
 });
+const currentLatitude = ref();
+const currentLongitude = ref();
 
 export function useLeaflet() {
     const map = ref<L.Map | null>();
@@ -68,10 +71,50 @@ export function useLeaflet() {
         });
     }
 
-    function showParkingLotByLocation(longitude: number, latitude: number) {
+    function showParkingLotByLocation(longitude: number, latitude: number, name: string) {
         if (!longitude || !latitude) return;
         L.marker([latitude, longitude], {icon: customIcon})
-            .addTo(map.value!);
+            .addTo(map.value!)
+            .bindPopup(`<b>${name}</b>`);
+    }
+
+    async function getCurrentPosition(): Promise<void> {
+        return new Promise((resolve, reject) => {
+            if (!navigator.geolocation) {
+                console.error('Geolocation is not supported by this browser.');
+                reject(new Error('Geolocation not supported'));
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const latitude = position.coords.latitude;
+                    const longitude = position.coords.longitude;
+                    currentLatitude.value = latitude;
+                    currentLongitude.value = longitude;
+                    resolve();
+                },
+                (error) => {
+                    console.error('Error getting location:', error);
+                    reject(error);
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0,
+                }
+            );
+        });
+    }
+
+    async function getParkingLots() {
+        const parkingLots = await ParkingLotApi.getParkingLots(currentLatitude.value, currentLongitude.value) as any;
+        parkingLots.forEach((parkingLot: any) => {
+            showParkingLotByLocation(
+                parkingLot.longitude,
+                parkingLot.latitude,
+                parkingLot.name);
+        });
     }
 
     return {
@@ -79,6 +122,10 @@ export function useLeaflet() {
         initMapEvent,
         mockParkingLot,
         currentLocation,
-        showParkingLotByLocation
+        showParkingLotByLocation,
+        getParkingLots,
+        getCurrentPosition,
+        currentLatitude,
+        currentLongitude
     }
 }
