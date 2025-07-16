@@ -2,25 +2,28 @@
   <div class="map-container">
     <div class="search-wrapper">
       <v-autocomplete
-          v-model="keyword"
+          v-model="selectedItem"
           :items="result"
           class="search-parking-lot"
           variant="solo"
           density="compact"
           :loading="loading"
+          item-title="name"
+          item-value="id"
+          return-object
           @update:search="onSearchUpdate"
-          @change="onItemSelected"
+          @update:modelValue="onItemSelected"
       >
-        <template #item="{ item }">
-          <div style="display: flex;justify-content: space-between;padding: 10px 20px">
-            <div>
-              {{ item.value.name }}
-            </div>
-            <div>
-              {{ item.value.status }}
-            </div>
-          </div>
-        </template>
+        <!--        <template #item="{ item }">-->
+        <!--          <div style="display: flex;justify-content: space-between;padding: 10px 20px">-->
+        <!--            <div>-->
+        <!--              {{ item.value.name }}-->
+        <!--            </div>-->
+        <!--            <div>-->
+        <!--              {{ item.value.status }}-->
+        <!--            </div>-->
+        <!--          </div>-->
+        <!--        </template>-->
       </v-autocomplete>
 
     </div>
@@ -48,6 +51,7 @@
   const keyword = ref();
   const loading = ref(false);
   const result = ref([]);
+  const selectedItem = ref(null);
 
   function navigateToRegisterParkingLotPage() {
     router.push(pages.registerParkingLot.path);
@@ -76,10 +80,8 @@
     keyword.value = val;
   }
 
-  function onItemSelected(selected: any) {
-    console.log('Selected item:', selected);
-    // Nếu bạn muốn điều hướng, hoặc xử lý gì đó với selected:
-    // router.push(`/parking-lot/${selected.id}`);
+  function onItemSelected(item: any) {
+    leaflet.drawRouteTo(item.latitude, item.longitude);
   }
 
   watch(keyword, () => {

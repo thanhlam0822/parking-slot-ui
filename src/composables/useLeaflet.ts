@@ -3,6 +3,7 @@ import {LocateControl} from "leaflet.locatecontrol";
 import {ref} from 'vue';
 import parkingIconUrl from '@/assets/icons/parking-lot-icon1.png'
 import ParkingLotApi from "../api/parking-lot-api.ts";
+import "leaflet-routing-machine";
 
 const customIcon = L.icon({
     iconUrl: parkingIconUrl,
@@ -20,6 +21,7 @@ export function useLeaflet() {
         lat: "",
         lng: ""
     })
+    let routingControl: L.Routing.Control | null = null;
 
     function initMap() {
         map.value = L.map('map', {
@@ -117,6 +119,35 @@ export function useLeaflet() {
         });
     }
 
+    function drawRouteTo(destinationLat: number, destinationLng: number) {
+        if (!map.value || !currentLatitude.value || !currentLongitude.value) return;
+
+        // Xóa route cũ nếu có
+        if (routingControl) {
+            map.value.removeControl(routingControl);
+        }
+
+        routingControl = L.Routing.control({
+            waypoints: [
+                L.latLng(currentLatitude.value, currentLongitude.value),
+                L.latLng(destinationLat, destinationLng)
+            ],
+            routeWhileDragging: false,
+            addWaypoints: false,
+            draggableWaypoints: false,
+            show: false,
+            lineOptions: {
+                styles: [{ color: 'blue', opacity: 0.8, weight: 6 }] // ✅ Đường màu xanh
+            }
+        }).addTo(map.value);
+
+        // Optional: Tự zoom theo route
+        map.value.fitBounds([
+            [currentLatitude.value, currentLongitude.value],
+            [destinationLat, destinationLng]
+        ]);
+    }
+
     return {
         initMap,
         initMapEvent,
@@ -126,6 +157,7 @@ export function useLeaflet() {
         getParkingLots,
         getCurrentPosition,
         currentLatitude,
-        currentLongitude
+        currentLongitude,
+        drawRouteTo
     }
 }

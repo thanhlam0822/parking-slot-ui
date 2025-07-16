@@ -19,5 +19,11 @@ export default defineConfig({
     plugins: [vue(), vuetify({autoImport: true}), mkcert()],
     resolve: {
         alias: [{find: "@", replacement: resolve(__dirname, "./src")}]
+    },
+    ssr: {
+        noExternal: ['leaflet-routing-machine']
+    },
+    optimizeDeps: {
+        include: ['leaflet-routing-machine']
     }
 })
