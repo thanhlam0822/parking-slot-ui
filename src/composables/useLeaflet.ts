@@ -4,6 +4,7 @@ import {ref} from 'vue';
 import parkingIconUrl from '@/assets/icons/parking-lot-icon1.png'
 import ParkingLotApi from "../api/parking-lot-api.ts";
 import "leaflet-routing-machine";
+import {Marker} from "leaflet";
 
 const customIcon = L.icon({
     iconUrl: parkingIconUrl,
@@ -73,11 +74,32 @@ export function useLeaflet() {
         });
     }
 
-    function showParkingLotByLocation(longitude: number, latitude: number, name: string) {
+    function showParkingLotByLocation(longitude: number,
+                                      latitude: number,
+                                      name: string,
+                                      available: number,
+                                      id: number,
+                                      customEvt: any) {
         if (!longitude || !latitude) return;
-        L.marker([latitude, longitude], {icon: customIcon})
+        const marker = L.marker([latitude, longitude], {icon: customIcon})
             .addTo(map.value!)
-            .bindPopup(`<b>${name}</b>`);
+            .bindPopup(`
+    <div>
+        <span><strong>Tên bãi:</strong> ${name}</span><br>
+        <span><strong>Còn trống:</strong> ${available}</span>
+    </div>
+    <div>
+    <button id="btn-booking-slot-${id}" style="
+                background: #1976d2;
+                color: white;
+                border: none;
+                padding: 4px 8px;
+                border-radius: 4px;
+                cursor: pointer;
+            ">Đặt chô</button>
+    </div>
+`);
+        initMarkerEvent(marker, id, customEvt);
     }
 
     async function getCurrentPosition(): Promise<void> {
@@ -109,13 +131,16 @@ export function useLeaflet() {
         });
     }
 
-    async function getParkingLots() {
+    async function getParkingLots(customEvt: void) {
         const parkingLots = await ParkingLotApi.getParkingLots(currentLatitude.value, currentLongitude.value) as any;
         parkingLots.forEach((parkingLot: any) => {
             showParkingLotByLocation(
                 parkingLot.longitude,
                 parkingLot.latitude,
-                parkingLot.name);
+                parkingLot.name,
+                parkingLot.available,
+                parkingLot.id,
+                customEvt);
         });
     }
 
@@ -137,7 +162,7 @@ export function useLeaflet() {
             draggableWaypoints: false,
             show: false,
             lineOptions: {
-                styles: [{ color: 'blue', opacity: 0.8, weight: 6 }] // ✅ Đường màu xanh
+                styles: [{color: 'blue', opacity: 0.8, weight: 6}] // ✅ Đường màu xanh
             }
         }).addTo(map.value);
 
@@ -146,6 +171,17 @@ export function useLeaflet() {
             [currentLatitude.value, currentLongitude.value],
             [destinationLat, destinationLng]
         ]);
+    }
+
+    function initMarkerEvent(marker: Marker, id: number, customEvt: any) {
+        marker.on("popupopen", () => {
+            const btn = document.getElementById(`btn-booking-slot-${id}`);
+            if (btn) {
+                btn.addEventListener("click", () => {
+                    customEvt();
+                });
+            }
+        });
     }
 
     return {

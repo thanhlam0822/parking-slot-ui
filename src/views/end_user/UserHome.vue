@@ -36,6 +36,9 @@
       </v-btn>
     </div>
   </div>
+  <div>
+    <booking-form-dialog ref="bookingFormDialog"/>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -45,6 +48,7 @@
   import pages from "@/router/pages.ts";
   import ParkingLotApi from "@/api/parking-lot-api.ts";
   import {useDebounceFn} from '@vueuse/core';
+  import BookingFormDialog from "@/views/end_user/components/BookingFormDialog.vue";
 
   const leaflet = useLeaflet();
   const router = useRouter();
@@ -52,6 +56,7 @@
   const loading = ref(false);
   const result = ref([]);
   const selectedItem = ref(null);
+  const bookingFormDialog = ref(BookingFormDialog);
 
   function navigateToRegisterParkingLotPage() {
     router.push(pages.registerParkingLot.path);
@@ -84,6 +89,10 @@
     leaflet.drawRouteTo(item.latitude, item.longitude);
   }
 
+  function openBookingFormDialog() {
+    bookingFormDialog.value.show();
+  }
+
   watch(keyword, () => {
     debouncedSearch();
   });
@@ -91,7 +100,7 @@
   onMounted(async () => {
     await leaflet.getCurrentPosition();
     leaflet.initMap();
-    await leaflet.getParkingLots();
+    await leaflet.getParkingLots(openBookingFormDialog);
   })
 </script>
 <style lang="scss" scoped>
