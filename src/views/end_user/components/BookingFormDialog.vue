@@ -11,7 +11,7 @@
           <!-- Time Start Order -->
           <v-text-field
               v-model="booking.timeStartOrder"
-              label="Thời gian bắt đầu (YYYY-MM-DDTHH:mm)"
+              label="Thời gian bắt đầu"
               type="datetime-local"
               :rules="[rules.required]"
           />
@@ -41,6 +41,7 @@
 
 <script setup lang="ts">
   import {ref} from 'vue'
+  import BookingApi from "../../../api/booking-api.ts";
 
   const dialog = ref(false)
   const form = ref(null)
@@ -49,6 +50,7 @@
   const booking = ref({
     timeStartOrder: '',
     duration: null,
+    parkingLotId: ''
   })
 
   const rules = {
@@ -59,9 +61,8 @@
   const submitBooking = () => {
     form.value.validate().then((success: boolean) => {
       if (success) {
-        console.log('Booking payload:', booking.value)
-        // axios.post('/api/bookings', booking.value)
-        dialog.value = false // đóng dialog
+        await bookParkingLot(booking.value);
+        dialog.value = false;
       }
     })
   }
@@ -80,6 +81,10 @@
 
   const hide = () => {
     dialog.value = false;
+  }
+
+  const bookParkingLot = async (payload: any) => {
+    return await BookingApi.bookParkingLot(payload);
   }
 
   defineExpose({show, hide})
