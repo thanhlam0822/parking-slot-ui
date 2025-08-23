@@ -23,6 +23,7 @@ export function useLeaflet() {
         lng: ""
     })
     let routingControl: L.Routing.Control | null = null;
+    const selectedParkingLotId = ref();
 
     function initMap() {
         map.value = L.map('map', {
@@ -178,6 +179,7 @@ export function useLeaflet() {
             const btn = document.getElementById(`btn-booking-slot-${id}`);
             if (btn) {
                 btn.addEventListener("click", () => {
+                    selectedParkingLotId.value = id;
                     customEvt();
                 });
             }
@@ -194,6 +196,7 @@ export function useLeaflet() {
         getCurrentPosition,
         currentLatitude,
         currentLongitude,
-        drawRouteTo
+        drawRouteTo,
+        selectedParkingLotId
     }
 }

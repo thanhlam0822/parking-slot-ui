@@ -49,6 +49,7 @@
   import ParkingLotApi from "@/api/parking-lot-api.ts";
   import {useDebounceFn} from '@vueuse/core';
   import BookingFormDialog from "@/views/end_user/components/BookingFormDialog.vue";
+  import VnpayApi from "@/api/vnpay-api.ts";
 
   const leaflet = useLeaflet();
   const router = useRouter();
@@ -91,6 +92,7 @@
 
   function openBookingFormDialog() {
     bookingFormDialog.value.show();
+    bookingFormDialog.value.setParkingLotId(leaflet.selectedParkingLotId.value);
   }
 
   watch(keyword, () => {
