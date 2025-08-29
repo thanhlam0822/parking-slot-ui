@@ -40,64 +40,60 @@
 </template>
 
 <script setup lang="ts">
-  import {ref} from 'vue'
-  import BookingApi from "../../../api/booking-api.ts";
-  import VnpayApi from "@/api/vnpay-api.ts";
+import {ref} from 'vue'
+import BookingApi from "../../../api/booking-api.ts";
+import VnpayApi from "@/api/vnpay-api.ts";
 
-  const dialog = ref(false)
-  const form = ref()
-  const isValid = ref(false)
+const dialog = ref(false)
+const form = ref()
+const isValid = ref(false)
 
-  const booking = ref({
-    timeStartOrder: '',
-    duration: '',
-    parkingLotId: ''
-  })
+const booking = ref({
+  timeStartOrder: '',
+  duration: '',
+  parkingLotId: ''
+})
 
-  const rules = {
-    required: (v: any) => !!v || 'Bắt buộc nhập',
-    positive: (v: any) => (v > 0) || 'Phải lớn hơn 0'
-  }
+const rules = {
+  required: (v: any) => !!v || 'Bắt buộc nhập',
+  positive: (v: any) => (v > 0) || 'Phải lớn hơn 0'
+}
 
-  const submitBooking = () => {
-    form.value.validate().then(async (success: boolean) => {
-      if (success) {
-        const depositResponse = await startDeposit();
-        window.location.href = depositResponse.data;
-        dialog.value = false;
-      }
-    })
-  }
-
-  const resetForm = () => {
-    booking.value.timeStartOrder = '';
-    booking.value.duration = '';
-    form.value?.resetValidation()
-  }
-
-  const show = () => {
-    dialog.value = true;
-  }
-
-  const hide = () => {
-    dialog.value = false;
-  }
-
-  const bookParkingLot = async (payload: any) => {
-    return await BookingApi.bookParkingLot(payload);
-  }
-
-  const setParkingLotId = (id: any) => {
-    booking.value.parkingLotId = id;
-  }
-
-  async function startDeposit() {
-    const payload = {
-      amount: 50000,
-      ...booking.value
+const submitBooking = () => {
+  form.value.validate().then(async (success: boolean) => {
+    if (success) {
+      const depositResponse = await startDeposit();
+      window.location.href = depositResponse.data;
+      dialog.value = false;
     }
-    return await VnpayApi.startDeposit(payload);
-  }
+  })
+}
 
-  defineExpose({show, hide, setParkingLotId})
+const resetForm = () => {
+  booking.value.timeStartOrder = '';
+  booking.value.duration = '';
+  form.value?.resetValidation()
+}
+
+const show = () => {
+  dialog.value = true;
+}
+
+const hide = () => {
+  dialog.value = false;
+}
+
+const setParkingLotId = (id: any) => {
+  booking.value.parkingLotId = id;
+}
+
+async function startDeposit() {
+  const payload = {
+    amount: 50000,
+    ...booking.value
+  }
+  return await VnpayApi.startDeposit(payload);
+}
+
+defineExpose({show, hide, setParkingLotId})
 </script>

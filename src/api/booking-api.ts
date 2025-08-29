@@ -1,8 +1,12 @@
 import request from './request.ts';
 
 class BookingApi {
-    async bookParkingLot(payload: any) {
-        const {data} = await request.post("/parking-lot-service/booking", payload);
+    async findActiveBooking(page: number, size: number, bookingStatus: string) {
+        const {data} = await request.get("/parking-lot-service/booking/find-active-booking", {
+            params: {
+                page, size, bookingStatus
+            }
+        });
         return data;
     }
 }
