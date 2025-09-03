@@ -24,7 +24,10 @@
           </div>
           <div class="ticket-status">
             <div class="tag tag_status_success">Thành công</div>
-            <div class="tag tag_ticket_type_e_ticket">Vé điện tử</div>
+            <div class="tag tag_ticket_type_e_ticket"
+                 @click="navigateToTicketDetail('c0c7d37b-3184-4366-a658-bd8f0c28fd7f')">
+              Vé điện tử
+            </div>
           </div>
           <div class="ticket-information">
             <div class="info">
@@ -74,6 +77,8 @@
 import {onMounted, ref, watch} from "vue";
 import BookingApi from "@/api/booking-api.ts";
 import dayjs from "dayjs";
+import {useRouter} from "vue-router";
+import pages from "@/router/pages.ts";
 
 interface BookingInformation {
   id: number;
@@ -87,6 +92,7 @@ const page = ref(1);
 const totalPagesValue = ref(1);
 const currentTab = ref();
 const bookingPage = ref<BookingInformation[]>([]);
+const router = useRouter();
 
 async function findActiveBooking() {
   const {content, totalPages} = await BookingApi.findActiveBooking(page.value, 10, "SUCCESS");
@@ -109,6 +115,10 @@ function formatTimeBooking(time: string) {
   const month = timeDayjs.format(monthFormat);
   const year = timeDayjs.format(yearFormat);
   return `${hour}, ${day} tháng ${month}, ${year}`;
+}
+
+function navigateToTicketDetail(code: string) {
+  router.push({path: pages.ticketDetail.path, query: {code: code}})
 }
 
 watch(page, () => {

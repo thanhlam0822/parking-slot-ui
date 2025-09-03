@@ -1,0 +1,12 @@
+<svg width="16" height="17" viewBox="0 0 16 17" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <g clip-path="url(#ticket-order_svg__clip0_9730_14019)">
+        <path fill-rule="evenodd" clip-rule="evenodd"
+              d="M14.667 10.625v2c0 .736-.597 1.333-1.333 1.333H2.667a1.333 1.333 0 01-1.333-1.333v-2l.585-.586a2 2 0 000-2.828l-.586-.586v-2c0-.737.597-1.333 1.334-1.333h10.666c.737 0 1.334.596 1.334 1.333v2l-.586.586a2 2 0 000 2.828l.586.586zM5.333 7.292c0-.369.299-.667.667-.667h4a.667.667 0 110 1.333H6a.667.667 0 01-.667-.667zm.667 2a.667.667 0 000 1.333h4a.667.667 0 100-1.334H6z"
+              fill="#fff"></path>
+    </g>
+    <defs>
+        <clipPath id="ticket-order_svg__clip0_9730_14019">
+            <path fill="#fff" transform="translate(1.333 1.958)" d="M0 0h13.333v13.333H0z"></path>
+        </clipPath>
+    </defs>
+</svg>

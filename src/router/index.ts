@@ -9,6 +9,7 @@ import AdminLayout from "../views/admin/AdminLayout.vue";
 import AdminHome from "../views/admin/auth/AdminHome.vue";
 import ParkingLotManagement from "../views/admin/parking_lot/ParkingLotManagement.vue";
 import BookingTicket from "../views/booking_ticket/BookingTicket.vue";
+import TicketDetail from "../views/booking_ticket/TicketDetail.vue";
 
 const routes = [
     {
@@ -34,6 +35,10 @@ const routes = [
     {
         ...pages.bookingTicket,
         component: BookingTicket
+    },
+    {
+        ...pages.ticketDetail,
+        component: TicketDetail
     },
     {
         ...pages.adminLayout,

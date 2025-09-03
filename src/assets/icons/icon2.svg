@@ -1,0 +1,12 @@
+<svg width="21" height="20" viewBox="0 0 21 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <g clip-path="url(#person-circle_svg__clip0_8593_183736)">
+        <path fill-rule="evenodd" clip-rule="evenodd"
+              d="M10.5 0C4.977 0 .5 4.477.5 10s4.477 10 10 10 10-4.477 10-10-4.477-10-10-10zm-8 10a8 8 0 1113.81 5.499 6.013 6.013 0 00-2.904-3.75 4 4 0 10-5.811 0 6.013 6.013 0 00-2.906 3.75A7.973 7.973 0 012.5 10zm4 6.93a7.963 7.963 0 004 1.07c1.457 0 2.823-.39 4-1.07a4 4 0 00-8 0zm4-9.93a2 2 0 100 4 2 2 0 000-4z"
+              fill="#fff"></path>
+    </g>
+    <defs>
+        <clipPath id="person-circle_svg__clip0_8593_183736">
+            <path fill="#fff" transform="translate(.5)" d="M0 0h20v20H0z"></path>
+        </clipPath>
+    </defs>
+</svg>
