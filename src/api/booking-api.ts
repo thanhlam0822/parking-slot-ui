@@ -9,6 +9,15 @@ class BookingApi {
         });
         return data;
     }
+
+    async getBookingDetail(code: string) {
+        const {data} = await request.get("/parking-lot-service/booking/get-booking-detail", {
+            params: {
+                code
+            }
+        });
+        return data;
+    }
 }
 
 export default new BookingApi();

@@ -9,5 +9,6 @@ export default {
     DATE_FORMAT: "YYYY-MM-DD",
     FIELD_REQUIRED: "This field is required",
     INVALID_LATITUDE: "Invalid latitude",
-    INVALID_LONGITUDE: "Invalid longitude"
+    INVALID_LONGITUDE: "Invalid longitude",
+    DATE_SLASH_FORMAT: "DD/MM/YYYY"
 }
