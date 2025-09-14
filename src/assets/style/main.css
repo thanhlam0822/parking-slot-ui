@@ -11,3 +11,23 @@ body {
 .leaflet-routing-container {
     display: none !important;
 }
+
+.leaflet-touch .leaflet-bar a {
+    width: 50px !important;
+    height: 50px !important;
+    border-radius: 50% !important;
+}
+
+.leaflet-control-locate a .leaflet-control-locate-location-arrow {
+    margin: 16px !important;
+}
+
+.leaflet-control-locate.requesting .leaflet-control-locate-location-arrow {
+    display: none !important;
+}
+
+.leaflet-bar-part.leaflet-bar-part-single {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

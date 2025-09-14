@@ -22,13 +22,16 @@ export function useLeaflet() {
         lat: "",
         lng: ""
     })
-    let routingControl: L.Routing.Control | null = null;
+    let routingControl = ref();
     const selectedParkingLotId = ref();
 
     function initMap() {
+        if (map.value) {
+            return;
+        }
         map.value = L.map('map', {
             zoomControl: false
-        }).setView([0, 0], 19)
+        }).setView([currentLatitude.value, currentLongitude.value], 19)
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors',
@@ -42,7 +45,6 @@ export function useLeaflet() {
                 enableHighAccuracy: true,
             },
         });
-
         locateControl.addTo(map.value);
         locateControl.start();
     }
@@ -149,11 +151,12 @@ export function useLeaflet() {
         if (!map.value || !currentLatitude.value || !currentLongitude.value) return;
 
         // Xóa route cũ nếu có
-        if (routingControl) {
-            map.value.removeControl(routingControl);
+        if (routingControl.value) {
+            map.value.removeControl(routingControl.value);
+            routingControl.value = null;
         }
 
-        routingControl = L.Routing.control({
+        routingControl.value = L.Routing.control({
             waypoints: [
                 L.latLng(currentLatitude.value, currentLongitude.value),
                 L.latLng(destinationLat, destinationLng)

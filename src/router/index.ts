@@ -1,5 +1,5 @@
 import {createRouter, createWebHistory} from 'vue-router'
-import UserHome from "../views/end_user/UserHome.vue";
+import UserHome from "../views/end_user/components/UserHome.vue";
 import pages from "./pages.ts";
 import UserLogin from "../views/auth/UserLogin.vue";
 import UserRegister from "../views/auth/UserRegister.vue";
@@ -10,35 +10,43 @@ import AdminHome from "../views/admin/auth/AdminHome.vue";
 import ParkingLotManagement from "../views/admin/parking_lot/ParkingLotManagement.vue";
 import BookingTicket from "../views/booking_ticket/BookingTicket.vue";
 import TicketDetail from "../views/booking_ticket/TicketDetail.vue";
+import UserLayout from "../views/end_user/UserLayout.vue";
 
 const routes = [
     {
-        ...pages.userHome,
-        component: UserHome
-    },
-    {
-        ...pages.userLogin,
-        component: UserLogin
-    },
-    {
-        ...pages.userRegister,
-        component: UserRegister
-    },
-    {
-        ...pages.registerParkingLot,
-        component: RegisterParkingLotForm
-    },
-    {
-        ...pages.adminLogin,
-        component: AdminLogin
-    },
-    {
-        ...pages.bookingTicket,
-        component: BookingTicket
-    },
-    {
-        ...pages.ticketDetail,
-        component: TicketDetail
+        component: UserLayout,
+        path: "/",
+        children: [
+            {
+                ...pages.userHome,
+                component: UserHome
+            },
+
+            {
+                ...pages.userLogin,
+                component: UserLogin
+            },
+            {
+                ...pages.userRegister,
+                component: UserRegister
+            },
+            {
+                ...pages.registerParkingLot,
+                component: RegisterParkingLotForm
+            },
+            {
+                ...pages.adminLogin,
+                component: AdminLogin
+            },
+            {
+                ...pages.bookingTicket,
+                component: BookingTicket
+            },
+            {
+                ...pages.ticketDetail,
+                component: TicketDetail
+            }
+        ]
     },
     {
         ...pages.adminLayout,

@@ -2,39 +2,28 @@
   <div class="map-container">
     <div class="search-wrapper">
       <v-autocomplete
-          v-model="selectedItem"
-          :items="result"
           class="search-parking-lot"
           variant="solo"
           density="compact"
-          :loading="loading"
           item-title="name"
-          item-value="id"
+          item-value="name"
           return-object
-          @update:search="onSearchUpdate"
+          chips
+          v-model="selectedItem"
+          :items="result"
+          :loading="loading"
           @update:modelValue="onItemSelected"
       >
-        <!--        <template #item="{ item }">-->
-        <!--          <div style="display: flex;justify-content: space-between;padding: 10px 20px">-->
-        <!--            <div>-->
-        <!--              {{ item.value.name }}-->
-        <!--            </div>-->
-        <!--            <div>-->
-        <!--              {{ item.value.status }}-->
-        <!--            </div>-->
-        <!--          </div>-->
-        <!--        </template>-->
+        <template v-slot:item="{ props, item }">
+          <div class="list" v-bind="props">
+            <p>{{ item.raw.name }}</p>
+            <p>10km</p>
+          </div>
+        </template>
       </v-autocomplete>
-
     </div>
 
     <div id="map"/>
-    <div style="display: flex" class="btn-container">
-      <v-btn icon @click="navigateToRegisterParkingLotPage">
-        <v-icon>mdi-parking</v-icon>
-        <v-icon size="16" class="plus-icon">mdi-plus</v-icon>
-      </v-btn>
-    </div>
   </div>
   <div>
     <booking-form-dialog ref="bookingFormDialog"/>
@@ -42,26 +31,20 @@
 </template>
 
 <script setup lang="ts">
-  import {onMounted, ref, watch} from 'vue';
-  import {useLeaflet} from "@/composables/useLeaflet.ts";
-  import {useRouter} from "vue-router";
-  import pages from "@/router/pages.ts";
-  import ParkingLotApi from "@/api/parking-lot-api.ts";
-  import {useDebounceFn} from '@vueuse/core';
+  import {onActivated, onDeactivated, onMounted, ref} from 'vue';
+  import {useLeaflet} from "@/composables/useLeaflet.js";
+  import ParkingLotApi from "@/api/parking-lot-api.js";
   import BookingFormDialog from "@/views/end_user/components/BookingFormDialog.vue";
-  import VnpayApi from "@/api/vnpay-api.ts";
 
+  defineOptions({
+    name: 'UserHome'
+  })
   const leaflet = useLeaflet();
-  const router = useRouter();
-  const keyword = ref();
+  const keyword = ref('');
   const loading = ref(false);
   const result = ref([]);
   const selectedItem = ref(null);
   const bookingFormDialog = ref(BookingFormDialog);
-
-  function navigateToRegisterParkingLotPage() {
-    router.push(pages.registerParkingLot.path);
-  }
 
   const filterParkingLots = async () => {
     loading.value = true;
@@ -80,7 +63,7 @@
     }
   };
 
-  const debouncedSearch = useDebounceFn(filterParkingLots, 500);
+  // const debouncedSearch = useDebounceFn(filterParkingLots, 500);
 
   function onSearchUpdate(val: string) {
     keyword.value = val;
@@ -95,14 +78,23 @@
     bookingFormDialog.value.setParkingLotId(leaflet.selectedParkingLotId.value);
   }
 
-  watch(keyword, () => {
-    debouncedSearch();
-  });
+  // watch(keyword, () => {
+  //   debouncedSearch();
+  // });
 
   onMounted(async () => {
     await leaflet.getCurrentPosition();
     leaflet.initMap();
     await leaflet.getParkingLots(openBookingFormDialog);
+    await filterParkingLots();
+  })
+
+  onActivated(() => {
+    console.log('Component UserHome Active')
+  })
+
+  onDeactivated(() => {
+    console.log('Component UserHome Deactive')
   })
 </script>
 <style lang="scss" scoped>
@@ -134,8 +126,8 @@
   :deep {
     a.leaflet-bar-part.leaflet-bar-part-single {
       position: absolute;
-      top: 60px;
-      left: -5px;
+      top: 75vh;
+      left: 80vw;
     }
   }
 
@@ -156,5 +148,11 @@
     z-index: 999;
     width: 95%;
     height: auto;
+  }
+
+  .list {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px
   }
 </style>
