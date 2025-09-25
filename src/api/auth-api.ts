@@ -6,11 +6,9 @@ class AuthApi {
     }
 
     async login(email: string, password: string) {
-        const {data} = await request.get("/auth/login", {
-            params: {
-                email: email,
-                password: password
-            }
+        const {data} = await request.post("/auth/login", {
+            username: email,
+            password: password
         })
         return data;
     }

@@ -61,7 +61,6 @@
   const emailRule = ref([
     (v: string) => {
       if (!v) return constants.EMAIL_REQUIRED;
-      if (!constants.EMAIL_REGREX.test(v)) return constants.INVALID_EMAIL;
       return true
     }
   ])

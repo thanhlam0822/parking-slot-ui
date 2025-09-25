@@ -15,10 +15,10 @@ const Request = (baseURL: any) => {
 
     request.interceptors.request.use(function (config) {
         if (!config.headers['Authorization']) {
-            const token = getToken();
-            if (token) {
-                config.headers['Authorization'] = `Bearer ${token}`
-            }
+            // const token = getToken();
+            // if (token) {
+            //     config.headers['Authorization'] = `Bearer ${token}`
+            // }
         }
         return config;
     }, function (error) {
