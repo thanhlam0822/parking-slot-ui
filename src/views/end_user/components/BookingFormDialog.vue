@@ -23,6 +23,13 @@
               type="number"
               :rules="[rules.required, rules.positive]"
           />
+
+          <v-text-field
+              v-model="booking.licensePlate"
+              label="Biển số xe ô tô"
+              type="text"
+              :rules="[rules.required]"
+          />
         </v-form>
       </v-card-text>
 
@@ -51,7 +58,8 @@ const isValid = ref(false)
 const booking = ref({
   timeStartOrder: '',
   duration: '',
-  parkingLotId: ''
+  parkingLotId: '',
+  licensePlate: ''
 })
 
 const rules = {
