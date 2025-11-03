@@ -6,7 +6,7 @@ import {resolve} from 'node:path';
 
 export default defineConfig({
     server: {
-        https: true,
+        https: false,
         host: '0.0.0.0',
         proxy: {
             '/api': {

@@ -37,6 +37,36 @@ class AuthApi {
         const {data} = await request.post("/parking-lot-service/parking-lot/filter-parking-lots", payload)
         return data;
     }
+
+    async saveGraph(payload: any) {
+        await request.post("/parking-lot-service/parking-lot-graph/save-graph", payload)
+    }
+
+    async findGraphByParkingLotId(parkingLotId: number) {
+        const {data} = await request.get("/parking-lot-service/parking-lot-graph/find-by-parking-lot-id", {
+            params: {
+                parkingLotId
+            }
+        });
+        return data;
+    }
+
+    async savePaths(payload: any) {
+        await request.post("/parking-lot-service/parking-lot-path/save-paths", payload)
+    }
+
+    async saveSlots(payload: any) {
+        await request.post("/parking-lot-service/parking-slot/save-slots", payload)
+    }
+
+    async getNearestParkingSlot(parkingLotId: number, startNode: string) {
+        const {data} = await request.get("/parking-lot-service/parking-slot/get-nearest-slot", {
+            params: {
+                parkingLotId, startNode
+            }
+        });
+        return data;
+    }
 }
 
 export default new AuthApi();

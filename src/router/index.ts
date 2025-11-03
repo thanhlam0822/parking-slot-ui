@@ -11,6 +11,7 @@ import ParkingLotManagement from "../views/admin/parking_lot/ParkingLotManagemen
 import BookingTicket from "../views/booking_ticket/BookingTicket.vue";
 import TicketDetail from "../views/booking_ticket/TicketDetail.vue";
 import UserLayout from "../views/end_user/UserLayout.vue";
+import ParkingGraphEditor from "../views/admin/parking_graph/ParkingGraphEditor.vue";
 
 const routes = [
     {
@@ -59,8 +60,16 @@ const routes = [
             {
                 ...pages.parkingLotManagement,
                 component: ParkingLotManagement
+            },
+            {
+                ...pages.parkingGraphEditorAdmin,
+                component: ParkingGraphEditor
             }
         ]
+    },
+    {
+        ...pages.parkingGraphEditor,
+        component: ParkingGraphEditor
     }
 ]
 

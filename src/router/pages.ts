@@ -8,7 +8,9 @@ const pages = {
     adminHome: {name: "Admin home", path: "/admin/home"},
     parkingLotManagement: {name: "Parking Lot Management", path: "/admin/parking-lot-management"},
     bookingTicket: {name: "Booking Ticket", path: "/booking-ticket"},
-    ticketDetail: {name: "Ticket Detail", path: "/ticket-detail"}
+    ticketDetail: {name: "Ticket Detail", path: "/ticket-detail"},
+    parkingGraphEditorAdmin: {name: "Parking Graph Editor Admin", path: "/admin/parking-graph-editor"},
+    parkingGraphEditor: {name: "Parking Graph Editor", path: "/parking-graph-editor"}
 }
 
 export default pages
