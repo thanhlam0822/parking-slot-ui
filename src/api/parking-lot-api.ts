@@ -67,6 +67,15 @@ class AuthApi {
         });
         return data;
     }
+
+    async getSlots(parkingLotId: number) {
+        const {data} = await request.get("/parking-lot-service/parking-slot/get-all-slots", {
+            params: {
+                parkingLotId
+            }
+        });
+        return data;
+    }
 }
 
 export default new AuthApi();
