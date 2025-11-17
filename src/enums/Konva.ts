@@ -8,7 +8,8 @@ export const SHAPE_ID = {
     PARKING_SLOT_GROUP_RECT: 'parking_slot_group_rect',
     PARKING_SLOT_GROUP: 'parking_slot_group',
     CHECK_IN_GATE: 'check_in_gate',
-    CHECK_OUT_GATE: 'check_out_gate'
+    CHECK_OUT_GATE: 'check_out_gate',
+    SLOT_OCCUPIED_ICON: 'slot_occupied_icon'
 } as const
 
 export const KONVA_ACTION = {
@@ -20,3 +21,8 @@ export const KONVA_ACTION = {
     DRAW_CHECK_IN_GATE: 'draw_check_in_gate',
     DRAW_CHECK_OUT_GATE: 'draw_check_out_gate'
 } as const
+
+export const PARKING_SLOT_STATUS = {
+    OCCUPIED: 'OCCUPIED',
+    FREE: 'FREE'
+}

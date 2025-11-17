@@ -1,12 +1,16 @@
 import Konva from "konva";
 import {ref} from "vue";
-import {KONVA_ACTION, SHAPE_ID} from "../../../../enums/Konva.ts";
+import {KONVA_ACTION, PARKING_SLOT_STATUS, SHAPE_ID} from "../../../../enums/Konva.ts";
+import carIcon from "@/assets/icons/car.png";
+import ParkingLotApi from "../../../../api/parking-lot-api.ts";
 
 export function useKonvaStage() {
     const containerRef = ref<HTMLDivElement | null>(null);
     const currentElement = ref<Konva.Node | null>(null);
+    const currentParkingSlot = ref<string>('');
     const drawEvent = ref<{ type: string } | null>(null);
     const currentClickPosition = ref();
+    let scaleFit = 1;
     const rotateIconPos = ref({
         position: "absolute",
         left: "0px",
@@ -25,42 +29,129 @@ export function useKonvaStage() {
         zIndex: 1,
     });
 
+    const parkingSlotInfoPos = ref({
+        position: "absolute",
+        left: "0px",
+        top: "0px",
+        transition: "0.1s",
+        zIndex: 1,
+    });
+
     const stage = ref<Konva.Stage>();
     const layer = ref<Konva.Layer>();
     const transformer = ref<Konva.Transformer>();
     const currentAction = ref();
 
-    const initStage = (savedJson?: string) => {
+    const initStage = (savedJson?: string, isAdmin = false) => {
         const container = containerRef.value;
         if (!container) return;
 
         const width = container.clientWidth;
         const height = container.clientHeight;
 
+
         stage.value?.destroy();
 
-        if (savedJson) {
-            stage.value = Konva.Node.create(savedJson, container);
-            layer.value = stage.value?.findOne('Layer');
-            rebindEvents();
-        } else {
-            stage.value = new Konva.Stage({
-                container,
-                width,
-                height,
-            });
-            layer.value = new Konva.Layer();
-            stage.value.add(layer.value);
+        stage.value = savedJson
+            ? Konva.Node.create(savedJson, container)
+            : new Konva.Stage({container, width, height});
+
+        layer.value = stage.value?.findOne('Layer') || new Konva.Layer();
+        if (!savedJson) {
+            stage.value?.add(layer.value);
             addBackgroundRect(width, height);
         }
-        transformer.value = new Konva.Transformer({
-            rotateEnabled: false,
-        });
-        layer.value?.add(transformer.value);
-        initStageEvent();
-        layer.value?.batchDraw();
+
+        transformer.value = new Konva.Transformer({rotateEnabled: false});
+        layer.value.add(transformer.value);
+
+        if (isAdmin) {
+            if (savedJson) rebindEvents();
+            initStageEvent();
+        }
+
+        layer.value.batchDraw();
     };
 
+
+    const attachStageZoomEvent = () => {
+        let startDist = 0;
+        let startScale = 1;
+
+        stage.value?.on("touchstart", (e) => {
+            const touches = e.evt.touches;
+
+            if (touches.length === 2) {
+                const dx = touches[0].clientX - touches[1].clientX;
+                const dy = touches[0].clientY - touches[1].clientY;
+
+                startDist = Math.sqrt(dx * dx + dy * dy);
+                startScale = stage.value!.scaleX();
+            }
+        });
+
+        stage.value?.on("touchmove", (e) => {
+            const touches = e.evt.touches;
+
+            if (touches.length === 2) {
+                const dx = touches[0].clientX - touches[1].clientX;
+                const dy = touches[0].clientY - touches[1].clientY;
+
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (!startDist) return;
+
+                let newScale = (dist / startDist) * startScale;
+
+                // dùng scaleFit làm minScale
+                newScale = Math.max(scaleFit, Math.min(newScale, 3));
+
+                stage.value?.scale({x: newScale, y: newScale});
+                stage.value?.batchDraw();
+            }
+        });
+
+        stage.value?.on("touchend", () => {
+            startDist = 0;
+        });
+
+    }
+
+    const attachMoveStageEvent = () => {
+        let isDragging = false;
+        let lastPos = {x: 0, y: 0};
+
+        stage.value?.on("touchstart mousedown", (e) => {
+
+            if (e.evt.touches && e.evt.touches.length !== 1) return;
+
+            isDragging = true;
+
+            const pos = stage.value!.getPointerPosition();
+            if (pos) lastPos = pos;
+        });
+
+        stage.value?.on("touchmove mousemove", (e) => {
+            if (!isDragging) return;
+
+            if (e.evt.touches && e.evt.touches.length === 2) return;
+
+            const pos = stage.value!.getPointerPosition();
+            if (!pos) return;
+
+            const dx = pos.x - lastPos.x;
+            const dy = pos.y - lastPos.y;
+
+            stage.value!.x(stage.value!.x() + dx);
+            stage.value!.y(stage.value!.y() + dy);
+
+            lastPos = pos;
+            stage.value!.batchDraw();
+        });
+
+        stage.value?.on("touchend mouseup mouseleave", () => {
+            isDragging = false;
+        });
+    }
 
     const initStageEvent = () => {
         stage.value?.on("click", (e) => {
@@ -87,6 +178,18 @@ export function useKonvaStage() {
 
             drawKonvaObject();
         });
+
+        stage.value?.on("mousemove", (e) => {
+        });
+
+        stage.value?.on("mouseenter", (e) => {
+
+        });
+
+        stage.value?.on("mouseleave", (e) => {
+
+        });
+
     };
 
     const drawKonvaObject = () => {
@@ -182,12 +285,18 @@ export function useKonvaStage() {
         shape: Konva.Shape,
         slotCode: string,
         x: number,
-        y: number
+        y: number,
     ) => {
-
         const box = shape.getClientRect();
         const centerX = box.width / 2;
         const centerY = box.height / 2;
+
+        const group = new Konva.Group({
+            id,
+            x,
+            y,
+            draggable: true,
+        });
 
         const text = new Konva.Text({
             text: slotCode,
@@ -199,32 +308,30 @@ export function useKonvaStage() {
             listening: false,
         });
 
+        group.add(shape);
+        adjustFreeSlotText(text, centerX, centerY);
+        group.add(text);
+        layer.value?.add(group);
+        adjustGroup(group);
+        group.on('click tap dragmove', () => {
+            parkingSlotGroupInteractEvent(group)
+        });
+        return group;
+    };
+    const adjustFreeSlotText = (text: Konva.Text, centerX: number, centerY: number) => {
         text.x(centerX);
         text.y(centerY);
         text.offsetX(text.width() / 2);
         text.offsetY(text.height() / 2);
+    }
 
-        const group = new Konva.Group({
-            id,
-            x,
-            y,
-            draggable: true,
-        });
-
-        group.add(shape);
-        group.add(text);
-        layer.value?.add(group);
-
+    const adjustGroup = (group: Konva.Group) => {
         const groupBox = group.getClientRect();
         group.offsetX(groupBox.width / 2);
         group.offsetY(groupBox.height / 2);
         group.x(group.x() + groupBox.width / 2);
         group.y(group.y() + groupBox.height / 2);
-
-        group.on("click dragmove", () => updatePosition(group));
-
-        return group;
-    };
+    }
 
     const addParkingSlot = (slotCode: string, x: number, y: number) => {
         const points = [0, 0, 0, 100, 80, 100, 80, 0];
@@ -378,6 +485,21 @@ export function useKonvaStage() {
             SHAPE_ID.CHECK_OUT_GATE].includes(id);
     }
 
+    const isShowParkingSlotInfo = () => {
+        const el = currentElement.value;
+        if (!el) return false;
+
+        if (!(el instanceof Konva.Group)) return false;
+
+        const id = el.attrs.id;
+        const hasIcon = el.findOne('Image');
+
+        return (
+            [SHAPE_ID.PARKING_SLOT_GROUP, SHAPE_ID.PARKING_SLOT_GROUP_RECT].includes(id) &&
+            hasIcon
+        );
+    };
+
     const rotateShape = () => {
         const id = currentElement.value?.attrs.id;
         if (!currentElement.value) return;
@@ -418,6 +540,23 @@ export function useKonvaStage() {
         currentElement.value = object;
         updateRotateIconPosition();
     };
+
+    const updateParkingSlotInfoPosition = (object: any) => {
+        currentElement.value = object;
+
+        if (!stage.value || !currentElement.value) return;
+        if (!(currentElement.value instanceof Konva.Group)) return;
+
+        const pos = getNodePositionInDOM();
+        if (!pos) return;
+
+        const line = currentElement?.value?.findOne('Line');
+        parkingSlotInfoPos.value.left = `${pos?.centerX - 80}px`;
+        parkingSlotInfoPos.value.top = line ? `${pos?.topY - 30}px` : `${pos?.topY - 10}px`;
+        const textNode = currentElement?.value?.findOne('Text') as Konva.Text;
+        currentParkingSlot.value = textNode?.text();
+    };
+
     const setAction = (action: string) => {
         currentAction.value = action;
     };
@@ -482,6 +621,7 @@ export function useKonvaStage() {
         const scaleX = container.clientWidth / stage.value?.width();
         const scaleY = container.clientHeight / stage.value?.height();
         const scale = Math.min(scaleX, scaleY);
+        scaleFit = scale;
         stage.value?.scale({x: scale, y: scale});
         stage.value?.position({x: 0, y: 0});
         stage.value?.batchDraw();
@@ -521,7 +661,7 @@ export function useKonvaStage() {
 
                 case SHAPE_ID.PARKING_SLOT_GROUP:
                 case SHAPE_ID.PARKING_SLOT_GROUP_RECT:
-                    node.on("click dragmove", () => updatePosition(node));
+                    node.on('click tap dragmove', () => parkingSlotGroupInteractEvent(node as Konva.Group));
                     break;
             }
         });
@@ -544,6 +684,83 @@ export function useKonvaStage() {
 
         return codes;
     };
+
+    const setParkingSlotStatus = async (parkingLotId: number) => {
+        const slots = await ParkingLotApi.getSlots(parkingLotId);
+        if (!slots) return;
+        const mapSlotsStatus = new Map(slots.map((item: any) => [item.slotCode, item.status]));
+        const groups: Konva.Group[] = layer.value?.find("Group") as Konva.Group[] || [];
+
+        groups.forEach((group) => {
+            const id = group.attrs.id;
+            if ([SHAPE_ID.PARKING_SLOT_GROUP_RECT, SHAPE_ID.PARKING_SLOT_GROUP].includes(id)) {
+                const textNode = group.findOne("Text") as Konva.Text | null;
+
+                if (textNode && mapSlotsStatus.get(textNode.text()) === PARKING_SLOT_STATUS.OCCUPIED) {
+                    addOccupiedIcon(group, textNode);
+                }
+            }
+        });
+    }
+
+    const addOccupiedIcon = (group: Konva.Group, text: Konva.Text) => {
+        const groupId = group.attrs.id;
+        if (groupId === SHAPE_ID.PARKING_SLOT_GROUP_RECT) {
+            const rect = group.findOne('Rect') as Konva.Rect;
+            if (rect) {
+                rect.fill('black');
+            }
+        }
+        if (groupId === SHAPE_ID.PARKING_SLOT_GROUP) {
+            const bgRect = new Konva.Rect({
+                x: 0,
+                y: 0,
+                width: 80,
+                height: 100,
+                fill: "black",
+                listening: false,
+            });
+            group?.add(bgRect)
+            bgRect?.moveToBottom();
+        }
+        const img = new Image();
+        img.src = carIcon;
+        img.onload = () => {
+            const iconWidth = 100;
+            const iconHeight = 150;
+
+            const icon = new Konva.Image({
+                id: SHAPE_ID.SLOT_OCCUPIED_ICON,
+                image: img,
+                width: iconWidth,
+                height: iconHeight,
+                x: -10,
+                y: -35,
+                listening: false,
+            });
+            group.add(icon);
+            const iconCenterX = icon.x() + icon.width() / 2;
+            text.position({
+                x: iconCenterX,
+                y: icon.y() + 120,
+            });
+        };
+    };
+
+    const parkingSlotGroupInteractEvent = (group: Konva.Group) => {
+        const icon = group.findOne('Image');
+        if (icon) {
+            // updateParkingSlotInfoPosition(group);
+            return;
+        }
+        updatePosition(group);
+    }
+
+    const disableDraggableEvent = () => {
+        layer.value?.find('Group, Rect, Line, Text').forEach((node: Konva.Node) => {
+            node.draggable(false);
+        });
+    }
     return {
         stage,
         containerRef,
@@ -553,10 +770,13 @@ export function useKonvaStage() {
         currentAction,
         drawEvent,
         currentClickPosition,
+        parkingSlotInfoPos,
+        currentParkingSlot,
         setAction,
         initStage,
         isShowRotateButton,
         isShowDeleteButton,
+        isShowParkingSlotInfo,
         rotateShape,
         deleteShape,
         addBoundary,
@@ -570,6 +790,10 @@ export function useKonvaStage() {
         zoomIn,
         zoomOut,
         fitToScreen,
-        getAllSlotCodes
+        getAllSlotCodes,
+        setParkingSlotStatus,
+        attachMoveStageEvent,
+        attachStageZoomEvent,
+        disableDraggableEvent
     };
 }

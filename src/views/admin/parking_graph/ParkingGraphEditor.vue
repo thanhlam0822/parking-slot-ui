@@ -60,19 +60,27 @@
       @click="deleteShape">
     mdi-close-circle-outline
   </v-icon>
+  <!--  <div :style="parkingSlotInfoPos" v-if="isShowParkingSlotInfo()">-->
+  <!--    <v-card class="parking-card">-->
+  <!--      <p>Vị trí: {{ currentParkingSlot }}</p>-->
+  <!--      <p>Biển số: 37A07383</p>-->
+  <!--      <p>Giờ vào: 8h45</p>-->
+  <!--    </v-card>-->
+  <!--  </div>-->
   <div ref="containerRef" class="konva-container" id="container">
   </div>
   <div>
     <save-parking-slot-dialog ref="saveParkingSlotDialog"
                               @submit="submitSaveParkingSlotDialog"/>
   </div>
+
 </template>
 
 <script setup lang="ts">
   import {onMounted, ref, watch} from "vue";
   import {useRoute} from "vue-router";
   import {useKonvaStage} from "@/views/admin/parking_graph/composables/useKonvaStage.ts";
-  import {KONVA_ACTION} from "@/enums/Konva.ts";
+  import {KONVA_ACTION, PARKING_SLOT_STATUS} from "@/enums/Konva.ts";
   import SaveParkingSlotDialog from "@/views/admin/parking_graph/components/SaveParkingSlotDialog.vue";
   import ParkingLotApi from "@/api/parking-lot-api.ts";
 
@@ -84,9 +92,12 @@
     currentAction,
     drawEvent,
     currentClickPosition,
+    parkingSlotInfoPos,
+    currentParkingSlot,
     initStage,
     isShowRotateButton,
     isShowDeleteButton,
+    isShowParkingSlotInfo,
     rotateShape,
     deleteShape,
     setAction,
@@ -94,7 +105,11 @@
     addRectangleParkingSlot,
     highlightSlotByCode,
     fitToScreen,
-    getAllSlotCodes
+    getAllSlotCodes,
+    setParkingSlotStatus,
+    attachMoveStageEvent,
+    attachStageZoomEvent,
+    disableDraggableEvent
   } = useKonvaStage();
 
   const route = useRoute();
@@ -181,6 +196,35 @@
     return await ParkingLotApi.findGraphByParkingLotId(1);
   }
 
+  async function initializeStage() {
+    setIsAdmin();
+    setIsOnMobile();
+
+    const {graphJson} = await findGraphByParkingLotId();
+    initStage(graphJson, isAdmin.value);
+  }
+
+  function handleUserPermissions() {
+    if (!isAdmin.value) {
+      disableDraggableEvent();
+    }
+  }
+
+  const highlightParkingSlot = async () => {
+    const slot = await ParkingLotApi.getSlotByStatus(1, PARKING_SLOT_STATUS.FREE);
+    if (!slot) return;
+    highlightSlotByCode(slot?.slotCode);
+  }
+
+  async function handleDeviceSpecificFeatures() {
+    if (isOnMobile.value) {
+      attachMoveStageEvent();
+      attachStageZoomEvent();
+      await highlightParkingSlot();
+      await setParkingSlotStatus(1);
+    }
+  }
+
   watch(drawEvent, (val) => {
     if (val?.type === KONVA_ACTION.DRAW_PARKING_SLOT_GROUP
         || val?.type === KONVA_ACTION.DRAW_PARKING_SLOT_GROUP_RECT) {
@@ -189,13 +233,11 @@
   })
 
   onMounted(async () => {
-    setIsAdmin();
-    setIsOnMobile();
-    const {graphJson} = await findGraphByParkingLotId()
-    initStage(graphJson);
-    // highlightSlotByCode('A1');
+    await initializeStage();
+    handleUserPermissions();
+    await handleDeviceSpecificFeatures();
     fitToScreen();
-  })
+  });
 </script>
 
 <style scoped lang="scss">
@@ -211,5 +253,14 @@
     display: flex;
     gap: 0.5rem;
     align-items: center;
+  }
+
+  .parking-card {
+    padding: 0 10px !important;
+    font-weight: bold;
+  }
+
+  .parking-card p {
+    margin: 8px 0;
   }
 </style>

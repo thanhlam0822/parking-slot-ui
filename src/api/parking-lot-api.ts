@@ -76,6 +76,15 @@ class AuthApi {
         });
         return data;
     }
+
+    async getSlotByStatus(parkingLotId: number, status: string) {
+        const {data} = await request.get('/parking-lot-service/parking-slot/get-slot-by-status', {
+            params: {
+                parkingLotId, status
+            }
+        })
+        return data;
+    }
 }
 
 export default new AuthApi();
