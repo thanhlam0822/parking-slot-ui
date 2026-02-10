@@ -10,5 +10,7 @@ export default {
     FIELD_REQUIRED: "This field is required",
     INVALID_LATITUDE: "Invalid latitude",
     INVALID_LONGITUDE: "Invalid longitude",
-    DATE_SLASH_FORMAT: "DD/MM/YYYY"
+    DATE_SLASH_FORMAT: "DD/MM/YYYY",
+    USERNAME_ADMIN_REQUIRED: 'Tên đăng nhập trống',
+    PASSWORD_ADMIN_REQUIRED: 'Mật khẩu trống'
 }

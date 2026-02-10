@@ -1,63 +1,46 @@
 <template>
   <div class="toolbar pb-4" v-if="isAdmin">
-    <v-btn-toggle
-        v-model="currentAction"
-        mandatory
-        color="primary"
-        rounded="lg"
-        border
-        divided
-    >
-      <v-btn
-          :value="KONVA_ACTION.DRAW_BOUNDARY"
-          @click="setAction(KONVA_ACTION.DRAW_BOUNDARY)">
+    <v-btn-toggle v-model="currentAction" mandatory color="primary" rounded="lg" border divided>
+      <v-btn :value="KONVA_ACTION.DRAW_BOUNDARY" @click="setAction(KONVA_ACTION.DRAW_BOUNDARY)">
         Đường bao
       </v-btn>
-      <v-btn
-          :value="KONVA_ACTION.DRAW_U_BOUNDARY"
-          @click="setAction(KONVA_ACTION.DRAW_U_BOUNDARY)">
+      <v-btn :value="KONVA_ACTION.DRAW_U_BOUNDARY" @click="setAction(KONVA_ACTION.DRAW_U_BOUNDARY)">
         Đường bao chữ U
       </v-btn>
-      <v-btn
-          :value="KONVA_ACTION.DRAW_SEPARATOR"
-          @click="setAction(KONVA_ACTION.DRAW_SEPARATOR)">
+      <v-btn :value="KONVA_ACTION.DRAW_SEPARATOR" @click="setAction(KONVA_ACTION.DRAW_SEPARATOR)">
         Dải phân cách
       </v-btn>
       <v-btn
-          :value="KONVA_ACTION.DRAW_PARKING_SLOT_GROUP"
-          @click="setAction(KONVA_ACTION.DRAW_PARKING_SLOT_GROUP)">
+        :value="KONVA_ACTION.DRAW_PARKING_SLOT_GROUP"
+        @click="setAction(KONVA_ACTION.DRAW_PARKING_SLOT_GROUP)"
+      >
         Điểm đỗ xe
       </v-btn>
       <v-btn
-          :value="KONVA_ACTION.DRAW_PARKING_SLOT_GROUP_RECT"
-          @click="setAction(KONVA_ACTION.DRAW_PARKING_SLOT_GROUP_RECT)">
+        :value="KONVA_ACTION.DRAW_PARKING_SLOT_GROUP_RECT"
+        @click="setAction(KONVA_ACTION.DRAW_PARKING_SLOT_GROUP_RECT)"
+      >
         Điểm đỗ xe chữ nhật
       </v-btn>
       <v-btn
-          :value="KONVA_ACTION.DRAW_CHECK_IN_GATE"
-          @click="setAction(KONVA_ACTION.DRAW_CHECK_IN_GATE)">
+        :value="KONVA_ACTION.DRAW_CHECK_IN_GATE"
+        @click="setAction(KONVA_ACTION.DRAW_CHECK_IN_GATE)"
+      >
         Cổng vào
       </v-btn>
       <v-btn
-          :value="KONVA_ACTION.DRAW_CHECK_OUT_GATE"
-          @click="setAction(KONVA_ACTION.DRAW_CHECK_OUT_GATE)">
+        :value="KONVA_ACTION.DRAW_CHECK_OUT_GATE"
+        @click="setAction(KONVA_ACTION.DRAW_CHECK_OUT_GATE)"
+      >
         Cổng ra
       </v-btn>
     </v-btn-toggle>
-    <v-btn @click="saveLayout">
-      Lưu Layout
-    </v-btn>
+    <v-btn @click="saveLayout">Lưu Layout</v-btn>
   </div>
-  <v-icon
-      v-if="isShowRotateButton()"
-      :style="rotateIconPos"
-      @click="rotateShape">
+  <v-icon v-if="isShowRotateButton()" :style="rotateIconPos" @click="rotateShape">
     mdi-rotate-right
   </v-icon>
-  <v-icon
-      v-if="isShowDeleteButton()"
-      :style="deleteIconPos"
-      @click="deleteShape">
+  <v-icon v-if="isShowDeleteButton()" :style="deleteIconPos" @click="deleteShape">
     mdi-close-circle-outline
   </v-icon>
   <!--  <div :style="parkingSlotInfoPos" v-if="isShowParkingSlotInfo()">-->
@@ -67,22 +50,19 @@
   <!--      <p>Giờ vào: 8h45</p>-->
   <!--    </v-card>-->
   <!--  </div>-->
-  <div ref="containerRef" class="konva-container" id="container">
-  </div>
+  <div ref="containerRef" class="konva-container" id="container"></div>
   <div>
-    <save-parking-slot-dialog ref="saveParkingSlotDialog"
-                              @submit="submitSaveParkingSlotDialog"/>
+    <save-parking-slot-dialog ref="saveParkingSlotDialog" @submit="submitSaveParkingSlotDialog" />
   </div>
-
 </template>
 
 <script setup lang="ts">
-  import {onMounted, ref, watch} from "vue";
-  import {useRoute} from "vue-router";
-  import {useKonvaStage} from "@/views/admin/parking_graph/composables/useKonvaStage.ts";
-  import {KONVA_ACTION, PARKING_SLOT_STATUS} from "@/enums/Konva.ts";
-  import SaveParkingSlotDialog from "@/views/admin/parking_graph/components/SaveParkingSlotDialog.vue";
-  import ParkingLotApi from "@/api/parking-lot-api.ts";
+  import { onMounted, ref, watch } from 'vue';
+  import { useRoute } from 'vue-router';
+  import { useKonvaStage } from '@/views/admin/parking_graph/composables/useKonvaStage.ts';
+  import { KONVA_ACTION, PARKING_SLOT_STATUS } from '@/enums/Konva.ts';
+  import SaveParkingSlotDialog from '@/views/admin/parking_graph/components/SaveParkingSlotDialog.vue';
+  import ParkingLotApi from '@/api/parking-lot-api.ts';
 
   const {
     stage,
@@ -92,12 +72,9 @@
     currentAction,
     drawEvent,
     currentClickPosition,
-    parkingSlotInfoPos,
-    currentParkingSlot,
     initStage,
     isShowRotateButton,
     isShowDeleteButton,
-    isShowParkingSlotInfo,
     rotateShape,
     deleteShape,
     setAction,
@@ -109,12 +86,13 @@
     setParkingSlotStatus,
     attachMoveStageEvent,
     attachStageZoomEvent,
-    disableDraggableEvent
+    disableDraggableEvent,
   } = useKonvaStage();
 
   const route = useRoute();
   const isAdmin = ref(false);
   const isOnMobile = ref(false);
+  const parkingLot = ref();
 
   const saveParkingSlotDialog = ref(SaveParkingSlotDialog);
 
@@ -142,39 +120,34 @@
     if (!type) return;
     switch (type) {
       case KONVA_ACTION.DRAW_PARKING_SLOT_GROUP: {
-        addParkingSlot(
-            slotCode,
-            currentClickPosition.value.x,
-            currentClickPosition.value.y);
+        addParkingSlot(slotCode, currentClickPosition.value.x, currentClickPosition.value.y);
         break;
       }
       case KONVA_ACTION.DRAW_PARKING_SLOT_GROUP_RECT: {
         addRectangleParkingSlot(
-            slotCode,
-            currentClickPosition.value.x,
-            currentClickPosition.value.y);
+          slotCode,
+          currentClickPosition.value.x,
+          currentClickPosition.value.y,
+        );
         break;
       }
     }
   }
 
   async function saveLayout() {
-    await Promise.all([
-      saveGraph(),
-      saveSlots()
-    ]);
+    await Promise.all([saveGraph(), saveSlots()]);
   }
 
   const saveGraph = async () => {
     const payload = {
-      parkingLotId: 1,
-      graphJson: stage.value.toJSON()
-    }
+      parkingLotId: parkingLot.value.id,
+      graphJson: stage.value.toJSON(),
+    };
     await ParkingLotApi.saveGraph(payload);
-  }
+  };
 
   const saveSlots = async () => {
-    const oldSlots = await ParkingLotApi.getSlots(1);
+    const oldSlots = await ParkingLotApi.getSlots(parkingLot.value.id);
     const oldCodes = oldSlots.map((s: any) => s.slotCode);
 
     const currentCodes = getAllSlotCodes();
@@ -183,24 +156,23 @@
     const newSlots = currentCodes.filter((code: string) => !oldCodes.includes(code));
 
     const payload = {
-      parkingLotId: 1,
+      parkingLotId: parkingLot.value.id,
       deletedSlots,
-      newSlots
+      newSlots,
     };
 
     await ParkingLotApi.saveSlots(payload);
   };
 
-
   async function findGraphByParkingLotId() {
-    return await ParkingLotApi.findGraphByParkingLotId(1);
+    return await ParkingLotApi.findGraphByParkingLotId(parkingLot.value.id);
   }
 
   async function initializeStage() {
     setIsAdmin();
     setIsOnMobile();
 
-    const {graphJson} = await findGraphByParkingLotId();
+    const { graphJson } = await findGraphByParkingLotId();
     initStage(graphJson, isAdmin.value);
   }
 
@@ -211,28 +183,35 @@
   }
 
   const highlightParkingSlot = async () => {
-    const slot = await ParkingLotApi.getSlotByStatus(1, PARKING_SLOT_STATUS.FREE);
+    const slot = await ParkingLotApi.getSlotByStatus(parkingLot.value.id, PARKING_SLOT_STATUS.FREE);
     if (!slot) return;
     highlightSlotByCode(slot?.slotCode);
-  }
+  };
 
   async function handleDeviceSpecificFeatures() {
     if (isOnMobile.value) {
       attachMoveStageEvent();
       attachStageZoomEvent();
       await highlightParkingSlot();
-      await setParkingSlotStatus(1);
+      await setParkingSlotStatus(parkingLot.value.id);
     }
   }
 
+  const getMyParkingLot = async () => {
+    parkingLot.value = await ParkingLotApi.getMyParkingLot();
+  };
+
   watch(drawEvent, (val) => {
-    if (val?.type === KONVA_ACTION.DRAW_PARKING_SLOT_GROUP
-        || val?.type === KONVA_ACTION.DRAW_PARKING_SLOT_GROUP_RECT) {
+    if (
+      val?.type === KONVA_ACTION.DRAW_PARKING_SLOT_GROUP ||
+      val?.type === KONVA_ACTION.DRAW_PARKING_SLOT_GROUP_RECT
+    ) {
       showSaveParkingSlotDialog();
     }
-  })
+  });
 
   onMounted(async () => {
+    await getMyParkingLot();
     await initializeStage();
     handleUserPermissions();
     await handleDeviceSpecificFeatures();
