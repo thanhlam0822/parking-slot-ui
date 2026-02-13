@@ -1,226 +1,257 @@
 <template>
-  <v-app>
-    <v-main>
-      <v-container fluid class="pa-4">
-        <v-row class="mb-2">
-          <v-col cols="12" sm="6" md="3" v-for="(stat, index) in stats" :key="index">
-            <v-card elevation="2" class="rounded-lg h-100 border-start-thick" :class="`border-${stat.color}`">
-              <v-card-text class="d-flex align-center pa-4">
-                <v-avatar :color="stat.bgColor" rounded size="50" class="mr-4">
-                  <v-icon :color="stat.color" size="28">{{ stat.icon }}</v-icon>
-                </v-avatar>
-                <div>
-                  <div class="text-caption text-grey-darken-1 font-weight-medium">{{ stat.title }}</div>
-                  <div class="text-h5 font-weight-bold">{{ stat.value }}</div>
-                </div>
-              </v-card-text>
-              <v-divider></v-divider>
-              <v-sheet :color="stat.bgColor" class="px-4 py-2 text-caption">
-                <v-icon size="small" :color="stat.color" class="mr-1">{{ stat.icon }}</v-icon>
-                <span :class="`text-${stat.color}`">{{ stat.footerText }}</span>
-              </v-sheet>
-            </v-card>
-          </v-col>
-        </v-row>
+  <v-container fluid class="h-100">
+    <v-row class="mb-4">
+      <v-col cols="12" sm="6" md="3" v-for="(stat, index) in stats" :key="index">
+        <v-card elevation="2" class="rounded-lg h-100 position-relative overflow-hidden">
+          <div
+            class="position-absolute bottom-0 w-100"
+            :style="{ height: '4px', backgroundColor: stat.color }"
+          ></div>
 
-        <v-row>
-          <v-col cols="12" md="8">
-            <v-card elevation="2" class="rounded-lg h-100">
-              <v-card-title class="text-subtitle-1 font-weight-bold pt-4 px-4">
-                Hourly Occupancy (Today)
-              </v-card-title>
-              <v-card-text>
-                <div class="chart-container d-flex align-end justify-space-between mt-4 px-2" style="height: 300px;">
-                  <div
-                      v-for="(bar, i) in chartData"
-                      :key="i"
-                      class="d-flex flex-column align-center"
-                      style="width: 5%;"
-                  >
-                    <v-tooltip activator="parent" location="top">{{ bar.value }}%</v-tooltip>
-                    <div
-                        class="bar rounded-t-sm"
-                        :style="{ height: bar.value + '%', backgroundColor: '#2b5c92' }"
-                    ></div>
-                    <span class="text-caption mt-2 text-grey-darken-1" style="font-size: 10px;">{{ bar.label }}</span>
+          <div class="d-flex pa-4">
+            <v-avatar rounded size="56" :color="stat.bgColor" class="mr-4">
+              <v-icon :color="stat.darkColor" size="28">{{ stat.icon }}</v-icon>
+            </v-avatar>
+
+            <div class="d-flex flex-column justify-center">
+              <span class="text-caption text-grey-darken-1 font-weight-bold text-uppercase mb-1">
+                {{ stat.title }}
+              </span>
+              <span class="text-h5 font-weight-black text-grey-darken-3">
+                {{ stat.value }}
+              </span>
+            </div>
+          </div>
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <v-row>
+      <v-col cols="12" md="8">
+        <v-card elevation="2" class="rounded-lg h-100">
+          <v-card-title class="font-weight-bold pa-4 bg-grey-lighten-5">
+            Danh sách bãi đỗ
+          </v-card-title>
+
+          <v-divider></v-divider>
+
+          <v-table class="parking-table">
+            <thead>
+              <tr>
+                <th id="" class="text-left font-weight-bold align-middle">Tên bãi</th>
+                <th id="" class="text-left font-weight-bold align-middle">Địa điểm</th>
+                <th id="" class="text-left font-weight-bold align-middle">Sức chứa</th>
+                <th id="" class="text-left font-weight-bold align-middle">Chỗ trống</th>
+                <th id="" class="text-left font-weight-bold align-middle">Trạng thái</th>
+                <th id="" class="text-left font-weight-bold align-middle" />
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="lot in parkingLots" :key="lot.id" class="hover-row align-middle">
+                <td class="font-weight-medium">{{ lot.name }}</td>
+                <td class="text-body-2 text-grey-darken-1">{{ lot?.address }}</td>
+                <td>{{ lot.capacity }}</td>
+                <td class="font-weight-bold">{{ lot.available }}</td>
+                <td>
+                  <div class="d-flex align-center">
+                    <v-icon size="10" :color="lot.statusColor" class="mr-2">mdi-circle</v-icon>
+                    <span :class="`text-${lot.statusColor}`" class="text-caption font-weight-bold">
+                      {{ lot.status }}
+                    </span>
                   </div>
-                </div>
-                <div class="y-axis-labels">
-                  <span>100%</span>
-                  <span>50%</span>
-                  <span>0%</span>
-                </div>
-              </v-card-text>
-            </v-card>
-          </v-col>
+                </td>
+                <td class="text-center">
+                  <v-btn
+                    variant="outlined"
+                    color="primary"
+                    size="small"
+                    class="text-capitalize"
+                    @click="navigateToParkingLotMap(lot.id)"
+                  >
+                    <v-icon>mdi-map-legend</v-icon>
+                  </v-btn>
+                </td>
+              </tr>
+            </tbody>
+          </v-table>
+          <v-divider></v-divider>
+          <div class="d-flex justify-center pa-4">
+            <v-pagination
+              v-model="page"
+              :length="totalPages"
+              :total-visible="5"
+              density="compact"
+              active-color="primary"
+              @update:model-value="getOwnerParkingLots(page, pageSize)"
+            ></v-pagination>
+          </div>
+        </v-card>
+      </v-col>
 
-          <v-col cols="12" md="4">
-            <v-card elevation="2" class="rounded-lg h-100">
-              <v-card-title class="text-subtitle-1 font-weight-bold pt-4 px-4 bg-grey-lighten-5 border-bottom">
-                Recent Activity & Upcoming Bookings
-              </v-card-title>
+      <v-col cols="12" md="4">
+        <v-card elevation="2" class="rounded-lg h-100 d-flex flex-column">
+          <v-card-title class="font-weight-bold pa-4 bg-grey-lighten-5">
+            Doanh thu tuần này
+          </v-card-title>
 
-              <v-table density="compact" class="custom-table">
-                <thead>
-                <tr>
-                  <th class="text-left font-weight-bold">Time</th>
-                  <th class="text-left font-weight-bold">Type</th>
-                  <th class="text-left font-weight-bold">Plate</th>
-                  <th class="text-left font-weight-bold">Slot</th>
-                  <th class="text-left font-weight-bold">Status</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr v-for="(item, index) in activities" :key="index">
-                  <td class="text-caption">{{ item.time }}</td>
-                  <td class="text-caption">{{ item.type }}</td>
-                  <td class="font-weight-medium text-body-2">{{ item.plate }}</td>
-                  <td class="text-center">{{ item.slot }}</td>
-                  <td>
-                    <v-chip size="x-small" :color="getStatusColor(item.status)" label>
-                      {{ item.status }}
-                    </v-chip>
-                  </td>
-                </tr>
-                </tbody>
-              </v-table>
-            </v-card>
-          </v-col>
-        </v-row>
+          <v-divider></v-divider>
 
-      </v-container>
-    </v-main>
-  </v-app>
+          <v-card-text class="flex-grow-1 d-flex align-center justify-center pt-8">
+            <column-chart :chart-data="revenueData" />
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+  </v-container>
 </template>
 
-<script lang="ts" setup>
-  import {ref} from 'vue';
+<script setup lang="ts">
+  import { onMounted, ref } from 'vue';
+  import ParkingLotApi from '@/api/parking-lot-api.ts';
+  import { convertDayToVi, formatCurrency } from '@/utils/formatter.ts';
+  import ColumnChart from '@/components/ColumnChart.vue';
+  import { PARKING_LOT_STATUS } from '@/utils/constants.ts';
+  import { useRouter } from 'vue-router';
+  import pages from '@/router/pages.ts';
+
+  const router = useRouter();
+
+  const page = ref(1);
+  const totalPages = ref(0);
+  const pageSize = ref(5);
 
   const stats = ref([
     {
-      title: 'Available Slots',
-      value: '45',
+      title: 'Tổng số bãi đỗ',
+      value: '0',
+      icon: 'mdi-domain',
+      color: '#1E88E5',
+      darkColor: 'blue-darken-2',
+      bgColor: 'blue-lighten-5',
+    },
+    {
+      title: 'Tổng vị trí trống',
+      value: '0 / 0',
       icon: 'mdi-car',
-      color: 'green-darken-1',
+      color: '#43A047',
+      darkColor: 'green-darken-2',
       bgColor: 'green-lighten-5',
-      footerText: 'Available Slots: 45'
     },
     {
-      title: 'Occupied Slots',
-      value: '155',
-      icon: 'mdi-parking',
-      color: 'red-darken-1',
-      bgColor: 'red-lighten-5',
-      footerText: 'Occupied Slots: 155'
-    },
-    {
-      title: "Today's Revenue",
-      value: '$1,250',
+      title: 'Doanh thu hôm nay',
+      value: '0 VNĐ',
       icon: 'mdi-cash',
-      color: 'purple-darken-1',
+      color: '#8E24AA',
+      darkColor: 'purple-darken-2',
       bgColor: 'purple-lighten-5',
-      footerText: "Today's Revenue: $1,250"
     },
     {
-      title: "Today's Traffic (In/Out)",
-      value: '320',
+      title: 'Lưu lượng hôm nay',
+      value: '0 Ra/Vào',
       icon: 'mdi-swap-vertical',
-      color: 'orange-darken-2',
+      color: '#FB8C00',
+      darkColor: 'orange-darken-2',
       bgColor: 'orange-lighten-5',
-      footerText: "Today's Traffic: 320"
+    },
+  ]);
+
+  const parkingLots = ref([]);
+  const revenueData = ref([]);
+  const getParkingLotStats = async () => {
+    const data = await ParkingLotApi.getParkingLotStats();
+    stats.value[0].value = data.totalParkingLots;
+    stats.value[1].value = data.totalFreeSlots + ' / ' + data.totalParkingSlots;
+    stats.value[2].value = formatCurrency(data.totalRevenue) + ' VNĐ';
+    stats.value[3].value = data.totalTraffic;
+  };
+
+  const getStatus = (status: string) => {
+    switch (status) {
+      case PARKING_LOT_STATUS.ACTIVE:
+        return 'Hoạt động';
+      case PARKING_LOT_STATUS.INACTIVE:
+        return 'Dừng hoạt động';
+      case PARKING_LOT_STATUS.PENDING_VERIFICATION:
+        return 'Chờ xác thực';
     }
-  ]);
-
-  const chartData = ref([
-    {label: '7AM', value: 25},
-    {label: '8AM', value: 20},
-    {label: '9AM', value: 30},
-    {label: '10AM', value: 50},
-    {label: '11AM', value: 70},
-    {label: '12PM', value: 80},
-    {label: '1PM', value: 75},
-    {label: '2PM', value: 65},
-    {label: '3PM', value: 70},
-    {label: '4PM', value: 85},
-    {label: '5PM', value: 95},
-    {label: '6PM', value: 80},
-    {label: '7PM', value: 60},
-    {label: '8PM', value: 45},
-    {label: '9PM', value: 35},
-  ]);
-
-  const activities = ref([
-    {time: '00-09:23 AM', type: 'Entry', plate: 'YY2JXX', slot: '01', status: 'Booking'},
-    {time: '17-09:23 AM', type: 'Entry', plate: 'YY2JXA', slot: '02', status: 'Booking'},
-    {time: '04-08:23 AM', type: 'Exit', plate: 'NZK333', slot: '05', status: 'Review'},
-    {time: '01-06:23 AM', type: 'Booking', plate: 'A12FIXIL', slot: '01', status: 'Status'},
-    {time: '02-06:23 AM', type: 'Entry', plate: 'B52KJO', slot: '12', status: 'Booking'},
-    {time: '03-06:23 AM', type: 'Exit', plate: 'C88HUA', slot: '08', status: 'Review'},
-  ]);
-
+  };
 
   const getStatusColor = (status: string) => {
-    if (status === 'Booking') return 'success';
-    if (status === 'Review') return 'warning';
-    return 'info';
+    switch (status) {
+      case PARKING_LOT_STATUS.ACTIVE:
+        return 'success';
+      case PARKING_LOT_STATUS.INACTIVE:
+        return 'error';
+      case PARKING_LOT_STATUS.PENDING_VERIFICATION:
+        return 'warning';
+    }
   };
+
+  const getOwnerParkingLots = async (page: number, size: number) => {
+    const { content, totalPages: total } = await ParkingLotApi.getOwnerParkingLots(page, size);
+    parkingLots.value = content.map((item: any) => ({
+      ...item,
+      status: getStatus(item.status),
+      statusColor: getStatusColor(item.status),
+    }));
+    totalPages.value = total;
+  };
+
+  const navigateToParkingLotMap = (parkingLotId: number) => {
+    router.push({
+      name: pages.parkingGraphEditorAdmin.name,
+      params: { id: parkingLotId },
+    });
+  };
+
+  const getWeeklyRevenueForOwner = async () => {
+    const data = await ParkingLotApi.getWeeklyRevenueForOwner();
+    revenueData.value = data.map((item: any) => {
+      return {
+        label: convertDayToVi(item.dayOfWeek),
+        value: item.amount,
+      };
+    });
+    console.log(revenueData.value);
+  };
+
+  onMounted(async () => {
+    await Promise.all([
+      getParkingLotStats(),
+      getOwnerParkingLots(page.value, pageSize.value),
+      getWeeklyRevenueForOwner(),
+    ]);
+  });
 </script>
 
 <style scoped lang="scss">
-  .border-start-thick {
-    border-left: 5px solid !important;
+  .parking-table {
+    :deep(th) {
+      font-size: 0.85rem;
+      color: #424242 !important;
+      text-transform: uppercase;
+    }
+
+    :deep(td) {
+      height: 60px !important;
+    }
+
+    tr.hover-row:hover {
+      background-color: #fafafa;
+    }
   }
 
-  .border-green-darken-1 {
-    border-color: #43A047 !important;
-  }
-
-  .border-red-darken-1 {
-    border-color: #E53935 !important;
-  }
-
-  .border-purple-darken-1 {
-    border-color: #8E24AA !important;
-  }
-
-  .border-orange-darken-2 {
-    border-color: #F57C00 !important;
-  }
-
-  /* CSS cho biểu đồ giả lập */
-  .chart-container {
-    position: relative;
-    border-bottom: 1px solid #e0e0e0;
-    border-left: 1px solid #e0e0e0;
-  }
-
-  .bar {
-    width: 100%;
-    transition: height 0.5s ease;
-  }
-
-  .bar:hover {
-    opacity: 0.8;
+  .chart-bar {
+    transition: height 0.6s ease-out;
     cursor: pointer;
+
+    &:hover {
+      opacity: 0.8;
+    }
   }
 
-  .y-axis-labels {
-    position: absolute;
-    top: 70px; /* Chỉnh tùy vị trí */
-    left: 20px;
-    height: 300px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    color: #9e9e9e;
-    font-size: 10px;
-    pointer-events: none;
-    opacity: 0.5;
-  }
-
-  /* Tinh chỉnh bảng */
-  .custom-table :deep(th) {
-    font-size: 13px !important;
-    color: #424242 !important;
+  .align-middle,
+  td {
+    vertical-align: middle !important;
   }
 </style>

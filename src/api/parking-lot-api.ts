@@ -100,8 +100,25 @@ class AuthApi {
     return data;
   }
 
-  async getMyParkingLot() {
-    const { data } = await request.get('/parking-lot-service/parking-lot/me/parking-lot');
+  async getOwnerParkingLots(page: number, size: number) {
+    const { data } = await request.get('/parking-lot-service/parking-lot/get-owner-parking-lots', {
+      params: {
+        page,
+        size,
+      },
+    });
+    return data;
+  }
+
+  async getParkingLotStats() {
+    const { data } = await request.get('/parking-lot-service/parking-lot/parking-lot-stats');
+    return data;
+  }
+
+  async getWeeklyRevenueForOwner() {
+    const { data } = await request.get(
+      '/parking-lot-service/parking-lot-revenue/get-weekly-revenue-for-owner',
+    );
     return data;
   }
 }

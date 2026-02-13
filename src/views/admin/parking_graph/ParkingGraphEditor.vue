@@ -93,6 +93,7 @@
   const isAdmin = ref(false);
   const isOnMobile = ref(false);
   const parkingLot = ref();
+  const parkingLotId = route.params.id;
 
   const saveParkingSlotDialog = ref(SaveParkingSlotDialog);
 
@@ -140,14 +141,14 @@
 
   const saveGraph = async () => {
     const payload = {
-      parkingLotId: parkingLot.value.id,
+      parkingLotId: parkingLotId,
       graphJson: stage.value.toJSON(),
     };
     await ParkingLotApi.saveGraph(payload);
   };
 
   const saveSlots = async () => {
-    const oldSlots = await ParkingLotApi.getSlots(parkingLot.value.id);
+    const oldSlots = await ParkingLotApi.getSlots(parkingLotId);
     const oldCodes = oldSlots.map((s: any) => s.slotCode);
 
     const currentCodes = getAllSlotCodes();
@@ -156,7 +157,7 @@
     const newSlots = currentCodes.filter((code: string) => !oldCodes.includes(code));
 
     const payload = {
-      parkingLotId: parkingLot.value.id,
+      parkingLotId: parkingLotId,
       deletedSlots,
       newSlots,
     };
@@ -165,7 +166,7 @@
   };
 
   async function findGraphByParkingLotId() {
-    return await ParkingLotApi.findGraphByParkingLotId(parkingLot.value.id);
+    return await ParkingLotApi.findGraphByParkingLotId(parkingLotId);
   }
 
   async function initializeStage() {
@@ -183,7 +184,7 @@
   }
 
   const highlightParkingSlot = async () => {
-    const slot = await ParkingLotApi.getSlotByStatus(parkingLot.value.id, PARKING_SLOT_STATUS.FREE);
+    const slot = await ParkingLotApi.getSlotByStatus(parkingLotId, PARKING_SLOT_STATUS.FREE);
     if (!slot) return;
     highlightSlotByCode(slot?.slotCode);
   };
@@ -193,13 +194,9 @@
       attachMoveStageEvent();
       attachStageZoomEvent();
       await highlightParkingSlot();
-      await setParkingSlotStatus(parkingLot.value.id);
+      await setParkingSlotStatus(parkingLotId);
     }
   }
-
-  const getMyParkingLot = async () => {
-    parkingLot.value = await ParkingLotApi.getMyParkingLot();
-  };
 
   watch(drawEvent, (val) => {
     if (
@@ -211,7 +208,6 @@
   });
 
   onMounted(async () => {
-    await getMyParkingLot();
     await initializeStage();
     handleUserPermissions();
     await handleDeviceSpecificFeatures();

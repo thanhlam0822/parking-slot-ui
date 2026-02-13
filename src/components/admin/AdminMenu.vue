@@ -10,7 +10,7 @@
 
     <v-list nav density="compact" class="flex-grow-1">
       <v-list-item
-        v-for="(item, i) in menuItems"
+        v-for="(item, i) in filteredMenuItems"
         :key="i"
         :to="item.to"
         :value="item.title"
@@ -44,25 +44,53 @@
 
 <script setup lang="ts">
   import pages from '@/router/pages';
+  import { useAuth } from '@/store/useAuth.ts';
+  import { computed } from 'vue';
+
+  interface MenuItem {
+    title: string;
+    icon: string;
+    to: string;
+    roles?: string[];
+  }
 
   defineProps<{
     rail: boolean;
   }>();
 
-  const menuItems = [
+  const menuItems: MenuItem[] = [
     { title: 'Trang chủ', icon: 'mdi-home-outline', to: pages.adminHome.path },
-    { title: 'Parking lot', icon: 'mdi-parking', to: pages.parkingLotManagement.path },
     {
-      title: 'Bản đồ bãi',
-      icon: 'mdi-map-marker-radius-outline',
-      to: pages.parkingGraphEditorAdmin.path,
-    }
+      title: 'Parking lot',
+      icon: 'mdi-parking',
+      to: pages.parkingLotManagement.path,
+      roles: ['ADMIN'],
+    },
+    // {
+    //   title: 'Bản đồ bãi',
+    //   icon: 'mdi-map-marker-radius-outline',
+    //   to: pages.parkingGraphEditorAdmin.path,
+    // }
   ];
 
   const footerItems = [
-    { title: 'Help & Info', icon: 'mdi-information-outline' },
-    { title: 'Log out', icon: 'mdi-logout-variant' },
+    // { title: 'Help & Info', icon: 'mdi-information-outline' },
+    // { title: 'Log out', icon: 'mdi-logout-variant' },
   ];
+
+  const auth = useAuth();
+
+  const filteredMenuItems = computed(() => {
+    const userRole = auth.user?.role || '';
+
+    return menuItems.filter((item: MenuItem) => {
+      if (!item.roles || item.roles.length === 0) {
+        return true;
+      }
+
+      return item.roles.includes(userRole);
+    });
+  });
 </script>
 <style scoped lang="scss">
   :deep(.v-icon) {
