@@ -13,7 +13,7 @@ const pages = {
     name: 'Parking Graph Editor Admin',
     path: '/admin/parking-graph-editor/:id',
   },
-  parkingGraphEditor: { name: 'Parking Graph Editor', path: '/parking-graph-editor' },
+  parkingGraphEditor: { name: 'Parking Graph Editor', path: '/parking-graph-editor/:id' },
 };
 
 export default pages;

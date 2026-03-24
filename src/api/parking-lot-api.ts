@@ -121,6 +121,13 @@ class AuthApi {
     );
     return data;
   }
+
+  async updateSlotStatus(status: string) {
+    await request.post('/parking-lot-service/parking-slot/update-slot-status', {
+      macAddress: '94:51:DC:33:90:14',
+      status: status,
+    });
+  }
 }
 
 export default new AuthApi();

@@ -43,13 +43,6 @@
   <v-icon v-if="isShowDeleteButton()" :style="deleteIconPos" @click="deleteShape">
     mdi-close-circle-outline
   </v-icon>
-  <!--  <div :style="parkingSlotInfoPos" v-if="isShowParkingSlotInfo()">-->
-  <!--    <v-card class="parking-card">-->
-  <!--      <p>Vị trí: {{ currentParkingSlot }}</p>-->
-  <!--      <p>Biển số: 37A07383</p>-->
-  <!--      <p>Giờ vào: 8h45</p>-->
-  <!--    </v-card>-->
-  <!--  </div>-->
   <div ref="containerRef" class="konva-container" id="container"></div>
   <div>
     <save-parking-slot-dialog ref="saveParkingSlotDialog" @submit="submitSaveParkingSlotDialog" />
@@ -57,12 +50,14 @@
 </template>
 
 <script setup lang="ts">
-  import { onMounted, ref, watch } from 'vue';
+  import { onMounted, ref, watch, onUnmounted } from 'vue';
   import { useRoute } from 'vue-router';
   import { useKonvaStage } from '@/views/admin/parking_graph/composables/useKonvaStage.ts';
   import { KONVA_ACTION, PARKING_SLOT_STATUS } from '@/enums/Konva.ts';
   import SaveParkingSlotDialog from '@/views/admin/parking_graph/components/SaveParkingSlotDialog.vue';
   import ParkingLotApi from '@/api/parking-lot-api.ts';
+  import SockJS from 'sockjs-client';
+  import Stomp from 'stompjs';
 
   const {
     stage,
@@ -87,13 +82,16 @@
     attachMoveStageEvent,
     attachStageZoomEvent,
     disableDraggableEvent,
+    resetHighlightSlots,
+    resetParkingSlotsStatus,
   } = useKonvaStage();
 
   const route = useRoute();
   const isAdmin = ref(false);
   const isOnMobile = ref(false);
-  const parkingLot = ref();
   const parkingLotId = route.params.id;
+  const connectionStatus = ref('DISCONNECTED'); // CONNECTING, CONNECTED, DISCONNECTED
+  let stompClient = null;
 
   const saveParkingSlotDialog = ref(SaveParkingSlotDialog);
 
@@ -198,6 +196,47 @@
     }
   }
 
+  const connectWebSocket = () => {
+    if (!isOnMobile.value) return;
+    connectionStatus.value = 'CONNECTING';
+
+    // URL trỏ đến Gateway (Port 8088 hoặc link ngrok)
+    const socket = new SockJS('http://localhost:8088/ws-parking');
+    stompClient = Stomp.over(socket);
+
+    stompClient.heartbeat.outgoing = 10000;
+    stompClient.heartbeat.incoming = 10000;
+
+    stompClient.connect(
+      {},
+      (frame) => {
+        connectionStatus.value = 'CONNECTED';
+        console.log('Connected to WebSocket!');
+
+        stompClient.subscribe('/topic/parking-update', async (message) => {
+          if (message.body === 'REFRESH_DATA') {
+            await handleRefreshData();
+          }
+        });
+      },
+      (error) => {
+        connectionStatus.value = 'DISCONNECTED';
+        setTimeout(connectWebSocket, 5000);
+      },
+    );
+  };
+
+  const handleRefreshData = async () => {
+    resetHighlightSlots();
+    resetParkingSlotsStatus();
+    await highlightParkingSlot();
+    await setParkingSlotStatus(parkingLotId);
+  };
+
+  const updateSlotStatus = async (status) => {
+    await ParkingLotApi.updateSlotStatus(status);
+  };
+
   watch(drawEvent, (val) => {
     if (
       val?.type === KONVA_ACTION.DRAW_PARKING_SLOT_GROUP ||
@@ -212,6 +251,11 @@
     handleUserPermissions();
     await handleDeviceSpecificFeatures();
     fitToScreen();
+    connectWebSocket();
+  });
+
+  onUnmounted(() => {
+    if (stompClient) stompClient.disconnect();
   });
 </script>
 
