@@ -88,7 +88,7 @@
 
   const route = useRoute();
   const isAdmin = ref(false);
-  const isOnMobile = ref(false);
+  const canViewSlotStatus = ref(false);
   const parkingLotId = route.params.id;
   const connectionStatus = ref('DISCONNECTED'); // CONNECTING, CONNECTED, DISCONNECTED
   let stompClient = null;
@@ -100,9 +100,9 @@
     isAdmin.value = path.includes('admin');
   }
 
-  function setIsOnMobile() {
-    const onMobile = route.query.isOnMobile;
-    isOnMobile.value = onMobile === 'true';
+  function setCanViewSlotStatus() {
+    const canViewSlot = route.query.canViewSlotStatus;
+    canViewSlotStatus.value = canViewSlot === 'true';
   }
 
   function showSaveParkingSlotDialog() {
@@ -169,8 +169,7 @@
 
   async function initializeStage() {
     setIsAdmin();
-    setIsOnMobile();
-
+    setCanViewSlotStatus();
     const { graphJson } = await findGraphByParkingLotId();
     initStage(graphJson, isAdmin.value);
   }
@@ -188,7 +187,7 @@
   };
 
   async function handleDeviceSpecificFeatures() {
-    if (isOnMobile.value) {
+    if (canViewSlotStatus.value) {
       attachMoveStageEvent();
       attachStageZoomEvent();
       await highlightParkingSlot();
@@ -197,11 +196,11 @@
   }
 
   const connectWebSocket = () => {
-    if (!isOnMobile.value) return;
+    if (!canViewSlotStatus.value) return;
     connectionStatus.value = 'CONNECTING';
 
     // URL trỏ đến Gateway (Port 8088 hoặc link ngrok)
-    const socket = new SockJS('http://localhost:8088/ws-parking');
+    const socket = new SockJS('http://192.168.1.91:8088/ws-parking');
     stompClient = Stomp.over(socket);
 
     stompClient.heartbeat.outgoing = 10000;

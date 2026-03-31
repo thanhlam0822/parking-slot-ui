@@ -75,6 +75,7 @@ const routes = [
   {
     ...pages.parkingGraphEditor,
     component: ParkingGraphEditor,
+    meta: { public: true },
   },
 ];
 

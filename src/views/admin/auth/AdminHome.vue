@@ -61,15 +61,26 @@
                   </div>
                 </td>
                 <td class="text-center">
-                  <v-btn
-                    variant="outlined"
-                    color="primary"
-                    size="small"
-                    class="text-capitalize"
-                    @click="navigateToParkingLotMap(lot.id)"
-                  >
-                    <v-icon>mdi-map-legend</v-icon>
-                  </v-btn>
+                  <div class="d-flex justify-center ga-2">
+                    <v-btn
+                      variant="outlined"
+                      color="primary"
+                      size="small"
+                      class="text-capitalize"
+                      @click="navigateToParkingLotMap(lot.id)"
+                    >
+                      <v-icon>mdi-image-edit-outline</v-icon>
+                    </v-btn>
+                    <v-btn
+                      variant="outlined"
+                      color="primary"
+                      size="small"
+                      class="text-capitalize"
+                      @click="navigateToViewSlotStatusPage(lot.id)"
+                    >
+                      <v-icon>mdi-map-legend</v-icon>
+                    </v-btn>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -213,6 +224,14 @@
       };
     });
     console.log(revenueData.value);
+  };
+
+  const navigateToViewSlotStatusPage = (parkingLotId: number) => {
+    router.push({
+      name: pages.parkingGraphEditor.name,
+      params: { id: parkingLotId },
+      query: { canViewSlotStatus: 'true' },
+    });
   };
 
   onMounted(async () => {
