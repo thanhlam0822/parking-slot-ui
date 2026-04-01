@@ -4,6 +4,9 @@ import { KONVA_ACTION, PARKING_SLOT_STATUS, SHAPE_ID } from '../../../../enums/K
 import carIcon from '@/assets/icons/car.png';
 import ParkingLotApi from '../../../../api/parking-lot-api.ts';
 
+const CAR_IMAGE_ELEMENT = new Image();
+CAR_IMAGE_ELEMENT.src = carIcon;
+
 export function useKonvaStage() {
   const containerRef = ref<HTMLDivElement | null>(null);
   const currentElement = ref<Konva.Node | null>(null);
@@ -41,7 +44,7 @@ export function useKonvaStage() {
   const layer = ref<Konva.Layer>();
   const transformer = ref<Konva.Transformer>();
   const currentAction = ref();
-
+  let lastHighlightedShape: Konva.Shape | null = null;
   const initStage = (savedJson?: string, isAdmin = false) => {
     const container = containerRef.value;
     if (!container) return;
@@ -552,38 +555,26 @@ export function useKonvaStage() {
     const currentLayer = layer.value;
     if (!currentLayer) return;
 
-    const textNode = currentLayer.findOne<Konva.Text>((node: Konva.Text) => {
-      return node instanceof Konva.Text && node.text() === slotCode;
-    });
-
-    if (!textNode) {
-      console.warn(`Không tìm thấy slot có mã: ${slotCode}`);
-      return;
+    if (lastHighlightedShape?.getStage()) {
+      lastHighlightedShape.stroke('white');
+      lastHighlightedShape.strokeWidth(3);
     }
 
-    const ancestor = textNode.findAncestor('Group');
-    if (!ancestor) return;
+    const textNode = currentLayer.findOne(
+      (node: any) => node instanceof Konva.Text && node.text() === slotCode,
+    );
 
-    const group = ancestor as Konva.Group;
+    const group = textNode?.findAncestor('Group') as Konva.Group;
+    const shape = group?.findOne<Konva.Shape>('Line, Rect');
 
-    const shape = group.findOne<Konva.Shape>((n: Konva.Shape) => {
-      return n instanceof Konva.Line || n instanceof Konva.Rect;
-    });
+    if (shape) {
+      shape.stroke('#FFEB3B');
+      shape.strokeWidth(6);
+      group.moveToTop();
 
-    if (!shape) return;
-
-    currentLayer.find('Line, Rect').forEach((n) => {
-      if (n instanceof Konva.Shape) {
-        n.stroke('white');
-        n.strokeWidth(3);
-      }
-    });
-    shape.stroke('yellow');
-    shape.strokeWidth(5);
-    shape.shadowColor('yellow');
-    shape.shadowBlur(10);
-    group.moveToTop();
-    currentLayer.batchDraw();
+      lastHighlightedShape = shape;
+      currentLayer.batchDraw();
+    }
   };
 
   const zoomIn = () => {
@@ -693,47 +684,36 @@ export function useKonvaStage() {
 
   const addOccupiedIcon = (group: Konva.Group, text: Konva.Text) => {
     const groupId = group.attrs.id;
+
     if (groupId === SHAPE_ID.PARKING_SLOT_GROUP_RECT) {
       const rect = group.findOne('Rect') as Konva.Rect;
-      if (rect) {
-        rect.fill('black');
+      if (rect) rect.fill('black');
+    } else {
+      if (!group.findOne('#SLOT_BG_BLACK')) {
+        const bgRect = new Konva.Rect({
+          id: 'SLOT_BG_BLACK',
+          width: 80,
+          height: 100,
+          fill: 'black',
+          listening: false,
+        });
+        group.add(bgRect);
+        bgRect.moveToBottom();
       }
     }
-    if (groupId === SHAPE_ID.PARKING_SLOT_GROUP) {
-      const bgRect = new Konva.Rect({
-        id: 'SLOT_BG_BLACK',
-        x: 0,
-        y: 0,
-        width: 80,
-        height: 100,
-        fill: 'black',
-        listening: false,
-      });
-      group?.add(bgRect);
-      bgRect?.moveToBottom();
-    }
-    const img = new Image();
-    img.src = carIcon;
-    img.onload = () => {
-      const iconWidth = 100;
-      const iconHeight = 150;
 
-      const icon = new Konva.Image({
-        id: SHAPE_ID.SLOT_OCCUPIED_ICON,
-        image: img,
-        width: iconWidth,
-        height: iconHeight,
-        x: -10,
-        y: -35,
-        listening: false,
-      });
-      group.add(icon);
-      const iconCenterX = icon.x() + icon.width() / 2;
-      text.position({
-        x: iconCenterX,
-        y: icon.y() + 120,
-      });
-    };
+    const icon = new Konva.Image({
+      id: SHAPE_ID.SLOT_OCCUPIED_ICON,
+      image: CAR_IMAGE_ELEMENT, // Dùng ảnh đã load sẵn
+      width: 100,
+      height: 150,
+      x: -10,
+      y: -35,
+      listening: false,
+    });
+    group.add(icon);
+
+    text.position({ x: icon.x() + icon.width() / 2, y: icon.y() + 120 });
   };
 
   const parkingSlotGroupInteractEvent = (group: Konva.Group) => {
@@ -818,6 +798,60 @@ export function useKonvaStage() {
     currentLayer.batchDraw();
   };
 
+  const updateParkingSlotStatus = async (parkingLotId: number) => {
+    const slots = await ParkingLotApi.getSlots(parkingLotId);
+    if (!slots) return;
+
+    const mapSlotsStatus = new Map(slots.map((item: any) => [item.slotCode, item.status]));
+    const groups = (layer.value?.find('Group') as Konva.Group[]) || [];
+
+    groups.forEach((group) => {
+      const id = group.attrs.id;
+      if (![SHAPE_ID.PARKING_SLOT_GROUP_RECT, SHAPE_ID.PARKING_SLOT_GROUP].includes(id)) return;
+
+      const textNode = group.findOne('Text') as Konva.Text | null;
+      if (!textNode) return;
+
+      const slotCode = textNode.text();
+      const status = mapSlotsStatus.get(slotCode);
+      const hasIcon = !!group.findOne(`#${SHAPE_ID.SLOT_OCCUPIED_ICON}`);
+
+      if (status === PARKING_SLOT_STATUS.OCCUPIED && !hasIcon) {
+        addOccupiedIcon(group, textNode);
+      } else if (status === PARKING_SLOT_STATUS.FREE && hasIcon) {
+        removeOccupiedIcon(group, textNode);
+      }
+    });
+
+    layer.value?.batchDraw();
+  };
+
+  const removeOccupiedIcon = (group: Konva.Group, text: Konva.Text) => {
+    const icon = group.findOne(`#${SHAPE_ID.SLOT_OCCUPIED_ICON}`);
+    if (icon) icon.destroy();
+
+    const bgBlack = group.findOne('#SLOT_BG_BLACK');
+    if (bgBlack) bgBlack.destroy();
+
+    const mainShape = group
+      .getChildren()
+      .find(
+        (n) => n.id() === SHAPE_ID.PARKING_SLOT || n.id() === SHAPE_ID.PARKING_SLOT_RECT,
+      ) as Konva.Shape;
+
+    if (mainShape) {
+      if (group.id() === SHAPE_ID.PARKING_SLOT_GROUP_RECT) {
+        mainShape.fill('transparent');
+      }
+      text.setAttrs({
+        x: mainShape.width() / 2,
+        y: mainShape.height() / 2,
+        offsetX: text.width() / 2,
+        offsetY: text.height() / 2,
+      });
+    }
+  };
+
   return {
     stage,
     containerRef,
@@ -848,11 +882,11 @@ export function useKonvaStage() {
     zoomOut,
     fitToScreen,
     getAllSlotCodes,
-    setParkingSlotStatus,
+    setParkingSlotStatus: updateParkingSlotStatus,
     attachMoveStageEvent,
     attachStageZoomEvent,
     disableDraggableEvent,
     resetHighlightSlots,
-    resetParkingSlotsStatus,
+    resetParkingSlotsStatus: () => {},
   };
 }

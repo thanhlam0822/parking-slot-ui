@@ -50,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-  import { onMounted, ref, watch, onUnmounted } from 'vue';
+  import { onMounted, ref, watch, onUnmounted, nextTick } from 'vue';
   import { useRoute } from 'vue-router';
   import { useKonvaStage } from '@/views/admin/parking_graph/composables/useKonvaStage.ts';
   import { KONVA_ACTION, PARKING_SLOT_STATUS } from '@/enums/Konva.ts';
@@ -58,6 +58,7 @@
   import ParkingLotApi from '@/api/parking-lot-api.ts';
   import SockJS from 'sockjs-client';
   import Stomp from 'stompjs';
+  import { debounce } from 'lodash-es';
 
   const {
     stage,
@@ -195,36 +196,27 @@
     }
   }
 
+  const debouncedRefresh = debounce(async () => {
+    await setParkingSlotStatus(parkingLotId);
+    await nextTick();
+    await highlightParkingSlot();
+  }, 300);
+
   const connectWebSocket = () => {
     if (!canViewSlotStatus.value) return;
-    connectionStatus.value = 'CONNECTING';
 
-    // URL trỏ đến Gateway (Port 8088 hoặc link ngrok)
     const socket = new SockJS('http://192.168.1.91:8088/ws-parking');
     stompClient = Stomp.over(socket);
+    stompClient.debug = null; // Tắt log debug của stomp để nhẹ app hơn
 
-    stompClient.heartbeat.outgoing = 10000;
-    stompClient.heartbeat.incoming = 10000;
-
-    stompClient.connect(
-      {},
-      (frame) => {
-        connectionStatus.value = 'CONNECTED';
-        console.log('Connected to WebSocket!');
-
-        stompClient.subscribe('/topic/parking-update', async (message) => {
-          if (message.body === 'REFRESH_DATA') {
-            await handleRefreshData();
-          }
-        });
-      },
-      (error) => {
-        connectionStatus.value = 'DISCONNECTED';
-        setTimeout(connectWebSocket, 5000);
-      },
-    );
+    stompClient.connect({}, () => {
+      stompClient.subscribe('/topic/parking-update', (message) => {
+        if (message.body === 'REFRESH_DATA') {
+          debouncedRefresh();
+        }
+      });
+    });
   };
-
   const handleRefreshData = async () => {
     resetHighlightSlots();
     resetParkingSlotsStatus();
