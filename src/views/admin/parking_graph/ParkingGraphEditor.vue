@@ -205,9 +205,13 @@
   const connectWebSocket = () => {
     if (!canViewSlotStatus.value) return;
 
-    const socket = new SockJS('http://192.168.1.91:8088/ws-parking');
+    // Lấy WebSocket URL từ biến môi trường
+    const wsUrl = import.meta.env.VITE_APP_API_URL + 'ws-parking/';
+    console.log(wsUrl)
+    const socket = new SockJS(wsUrl);
+
     stompClient = Stomp.over(socket);
-    stompClient.debug = null; // Tắt log debug của stomp để nhẹ app hơn
+    stompClient.debug = null;
 
     stompClient.connect({}, () => {
       stompClient.subscribe('/topic/parking-update', (message) => {
