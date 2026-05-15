@@ -83,15 +83,12 @@
     attachMoveStageEvent,
     attachStageZoomEvent,
     disableDraggableEvent,
-    resetHighlightSlots,
-    resetParkingSlotsStatus,
   } = useKonvaStage();
 
   const route = useRoute();
   const isAdmin = ref(false);
   const canViewSlotStatus = ref(false);
   const parkingLotId = route.params.id;
-  const connectionStatus = ref('DISCONNECTED'); // CONNECTING, CONNECTED, DISCONNECTED
   let stompClient = null;
 
   const saveParkingSlotDialog = ref(SaveParkingSlotDialog);
@@ -220,17 +217,7 @@
         }
       });
     });
-  };
-  const handleRefreshData = async () => {
-    resetHighlightSlots();
-    resetParkingSlotsStatus();
-    await highlightParkingSlot();
-    await setParkingSlotStatus(parkingLotId);
-  };
-
-  const updateSlotStatus = async (status) => {
-    await ParkingLotApi.updateSlotStatus(status);
-  };
+  }
 
   watch(drawEvent, (val) => {
     if (
