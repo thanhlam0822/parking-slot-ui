@@ -27,16 +27,6 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0',
       port: 5173,
       allowedHosts: true,
-      proxy: {
-        '/api': {
-          target: env.VITE_APP_API_URL,
-          changeOrigin: true,
-          secure: false,
-          headers: {
-            'ngrok-skip-browser-warning': 'true',
-          },
-        },
-      },
     },
   };
 });

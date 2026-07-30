@@ -45,6 +45,21 @@ export function useKonvaStage() {
   const transformer = ref<Konva.Transformer>();
   const currentAction = ref();
   let lastHighlightedShape: Konva.Shape | null = null;
+
+  // Performance optimization refs
+  const isDrawing = ref(false);
+  const pendingBatchDraw = ref(false);
+
+  // Throttled batch draw to reduce redraws
+  const throttledBatchDraw = () => {
+    if (pendingBatchDraw.value) return;
+    pendingBatchDraw.value = true;
+    requestAnimationFrame(() => {
+      layer.value?.batchDraw();
+      pendingBatchDraw.value = false;
+    });
+  };
+
   const initStage = (savedJson?: string, isAdmin = false) => {
     const container = containerRef.value;
     if (!container) return;
@@ -55,10 +70,19 @@ export function useKonvaStage() {
     stage.value?.destroy();
 
     stage.value = savedJson
-      ? Konva.Node.create(savedJson, container)
-      : new Konva.Stage({ container, width, height });
+        ? Konva.Node.create(savedJson, container)
+        : new Konva.Stage({
+          container,
+          width,
+          height,
+          listening: true,
+          draggable: false,
+        });
 
     layer.value = stage.value?.findOne('Layer') || new Konva.Layer();
+
+    layer.value.listening(true);
+
     if (!savedJson) {
       stage.value?.add(layer.value);
       addBackgroundRect(width, height);
@@ -72,29 +96,35 @@ export function useKonvaStage() {
       initStageEvent();
     }
 
-    layer.value.batchDraw();
+    throttledBatchDraw();
   };
 
   const attachStageZoomEvent = () => {
     let startDist = 0;
     let startScale = 1;
+    let isZooming = false;
 
     stage.value?.on('touchstart', (e) => {
       const touches = e.evt.touches;
 
       if (touches.length === 2) {
+        isZooming = true;
         const dx = touches[0].clientX - touches[1].clientX;
         const dy = touches[0].clientY - touches[1].clientY;
 
         startDist = Math.sqrt(dx * dx + dy * dy);
         startScale = stage.value!.scaleX();
+
+        layer.value?.listening(false);
       }
     });
 
     stage.value?.on('touchmove', (e) => {
       const touches = e.evt.touches;
 
-      if (touches.length === 2) {
+      if (touches.length === 2 && isZooming) {
+        e.evt.preventDefault();
+
         const dx = touches[0].clientX - touches[1].clientX;
         const dy = touches[0].clientY - touches[1].clientY;
 
@@ -102,16 +132,18 @@ export function useKonvaStage() {
         if (!startDist) return;
 
         let newScale = (dist / startDist) * startScale;
-
-        // dùng scaleFit làm minScale
         newScale = Math.max(scaleFit, Math.min(newScale, 3));
 
         stage.value?.scale({ x: newScale, y: newScale });
-        stage.value?.batchDraw();
+        throttledBatchDraw();
       }
     });
 
     stage.value?.on('touchend', () => {
+      if (isZooming) {
+        layer.value?.listening(true);
+        isZooming = false;
+      }
       startDist = 0;
     });
   };
@@ -124,15 +156,19 @@ export function useKonvaStage() {
       if (e.evt.touches && e.evt.touches.length !== 1) return;
 
       isDragging = true;
-
       const pos = stage.value!.getPointerPosition();
       if (pos) lastPos = pos;
+
+      layer.value?.listening(false);
     });
 
     stage.value?.on('touchmove mousemove', (e) => {
       if (!isDragging) return;
-
       if (e.evt.touches && e.evt.touches.length === 2) return;
+
+      if (e.evt.touches && e.evt.touches.length === 1) {
+        e.evt.preventDefault();
+      }
 
       const pos = stage.value!.getPointerPosition();
       if (!pos) return;
@@ -144,11 +180,14 @@ export function useKonvaStage() {
       stage.value!.y(stage.value!.y() + dy);
 
       lastPos = pos;
-      stage.value!.batchDraw();
+      throttledBatchDraw();
     });
 
     stage.value?.on('touchend mouseup mouseleave', () => {
-      isDragging = false;
+      if (isDragging) {
+        layer.value?.listening(true);
+        isDragging = false;
+      }
     });
   };
 
@@ -164,13 +203,13 @@ export function useKonvaStage() {
       }
 
       if (
-        [
-          SHAPE_ID.BOUNDARY,
-          SHAPE_ID.U_BOUNDARY,
-          SHAPE_ID.SEPARATOR,
-          SHAPE_ID.CHECK_IN_GATE,
-          SHAPE_ID.CHECK_OUT_GATE,
-        ].includes(id)
+          [
+            SHAPE_ID.BOUNDARY,
+            SHAPE_ID.U_BOUNDARY,
+            SHAPE_ID.SEPARATOR,
+            SHAPE_ID.CHECK_IN_GATE,
+            SHAPE_ID.CHECK_OUT_GATE,
+          ].includes(id)
       ) {
         toggleSelection(clicked);
       }
@@ -267,8 +306,8 @@ export function useKonvaStage() {
       const scaleY = uShape.scaleY();
 
       const newPoints = uShape
-        .points()
-        .map((val, i) => (i % 2 === 0 ? val * scaleX : val * scaleY));
+          .points()
+          .map((val, i) => (i % 2 === 0 ? val * scaleX : val * scaleY));
 
       uShape.points(newPoints);
       uShape.scale({ x: 1, y: 1 });
@@ -278,11 +317,11 @@ export function useKonvaStage() {
   };
 
   const createParkingSlotGroup = (
-    id: string,
-    shape: Konva.Shape,
-    slotCode: string,
-    x: number,
-    y: number,
+      id: string,
+      shape: Konva.Shape,
+      slotCode: string,
+      x: number,
+      y: number,
   ) => {
     const box = shape.getClientRect();
     const centerX = box.width / 2;
@@ -315,6 +354,7 @@ export function useKonvaStage() {
     });
     return group;
   };
+
   const adjustFreeSlotText = (text: Konva.Text, centerX: number, centerY: number) => {
     text.x(centerX);
     text.y(centerY);
@@ -383,14 +423,14 @@ export function useKonvaStage() {
   };
 
   const createRect = (
-    id: string,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    stroke: string,
-    draggable = true,
-    fill?: string,
+      id: string,
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      stroke: string,
+      draggable = true,
+      fill?: string,
   ) => {
     const rect = new Konva.Rect({
       id,
@@ -417,6 +457,7 @@ export function useKonvaStage() {
       node.scale({ x: 1, y: 1 });
     });
   };
+
   const getNodePositionInDOM = () => {
     if (!stage.value || !currentElement.value) return;
     const stageBox = stage.value?.container().getBoundingClientRect();
@@ -446,13 +487,13 @@ export function useKonvaStage() {
 
   const clearSelection = () => {
     transformer.value?.nodes([]);
-    layer.value?.batchDraw();
+    throttledBatchDraw();
   };
 
   const toggleSelection = (node: any) => {
     const isSelected = transformer.value?.nodes().includes(node);
     transformer.value?.nodes(isSelected ? [] : [node]);
-    layer.value?.batchDraw();
+    throttledBatchDraw();
   };
 
   const isShowRotateButton = () => {
@@ -551,6 +592,7 @@ export function useKonvaStage() {
   const setAction = (action: string) => {
     currentAction.value = action;
   };
+
   const highlightSlotByCode = (slotCode: string): void => {
     const currentLayer = layer.value;
     if (!currentLayer) return;
@@ -561,7 +603,7 @@ export function useKonvaStage() {
     }
 
     const textNode = currentLayer.findOne(
-      (node: any) => node instanceof Konva.Text && node.text() === slotCode,
+        (node: any) => node instanceof Konva.Text && node.text() === slotCode,
     );
 
     const group = textNode?.findAncestor('Group') as Konva.Group;
@@ -573,7 +615,7 @@ export function useKonvaStage() {
       group.moveToTop();
 
       lastHighlightedShape = shape;
-      currentLayer.batchDraw();
+      throttledBatchDraw();
     }
   };
 
@@ -583,7 +625,7 @@ export function useKonvaStage() {
     if (!oldScale) return;
     const newScale = oldScale * scaleBy;
     stage.value?.scale({ x: newScale, y: newScale });
-    stage.value?.batchDraw();
+    throttledBatchDraw();
   };
 
   const zoomOut = () => {
@@ -592,7 +634,7 @@ export function useKonvaStage() {
     if (!oldScale) return;
     const newScale = oldScale / scaleBy;
     stage.value?.scale({ x: newScale, y: newScale });
-    stage.value?.batchDraw();
+    throttledBatchDraw();
   };
 
   const fitToScreen = () => {
@@ -603,7 +645,7 @@ export function useKonvaStage() {
     scaleFit = scale;
     stage.value?.scale({ x: scale, y: scale });
     stage.value?.position({ x: 0, y: 0 });
-    stage.value?.batchDraw();
+    throttledBatchDraw();
   };
 
   const rebindEvents = () => {
@@ -625,8 +667,8 @@ export function useKonvaStage() {
             const scaleX = line.scaleX();
             const scaleY = line.scaleY();
             const newPoints = line
-              .points()
-              .map((val, i) => (i % 2 === 0 ? val * scaleX : val * scaleY));
+                .points()
+                .map((val, i) => (i % 2 === 0 ? val * scaleX : val * scaleY));
             line.points(newPoints);
             line.scale({ x: 1, y: 1 });
             updatePosition(line);
@@ -652,7 +694,7 @@ export function useKonvaStage() {
 
     groups.forEach((group) => {
       if (
-        [SHAPE_ID.PARKING_SLOT_GROUP, SHAPE_ID.PARKING_SLOT_GROUP_RECT].includes(group.attrs.id)
+          [SHAPE_ID.PARKING_SLOT_GROUP, SHAPE_ID.PARKING_SLOT_GROUP_RECT].includes(group.attrs.id)
       ) {
         const textNode = group.findOne('Text') as Konva.Text | null;
         if (textNode && typeof textNode.text() === 'string') {
@@ -667,19 +709,26 @@ export function useKonvaStage() {
   const setParkingSlotStatus = async (parkingLotId: number) => {
     const slots = await ParkingLotApi.getSlots(parkingLotId);
     if (!slots) return;
+
     const mapSlotsStatus = new Map(slots.map((item: any) => [item.slotCode, item.status]));
     const groups: Konva.Group[] = (layer.value?.find('Group') as Konva.Group[]) || [];
 
     groups.forEach((group) => {
       const id = group.attrs.id;
       if ([SHAPE_ID.PARKING_SLOT_GROUP_RECT, SHAPE_ID.PARKING_SLOT_GROUP].includes(id)) {
-        const textNode = group.findOne('Text') as Konva.Text | null;
+        const textNode = group.findOne<Konva.Text>('Text');
+        if (!textNode) return;
 
-        if (textNode && mapSlotsStatus.get(textNode.text()) === PARKING_SLOT_STATUS.OCCUPIED) {
+        const status = mapSlotsStatus.get(textNode.text());
+        const hasIcon = !!group.findOne(`#${SHAPE_ID.SLOT_OCCUPIED_ICON}`);
+
+        if (status === PARKING_SLOT_STATUS.OCCUPIED && !hasIcon) {
           addOccupiedIcon(group, textNode);
         }
       }
     });
+
+    throttledBatchDraw();
   };
 
   const addOccupiedIcon = (group: Konva.Group, text: Konva.Text) => {
@@ -704,12 +753,13 @@ export function useKonvaStage() {
 
     const icon = new Konva.Image({
       id: SHAPE_ID.SLOT_OCCUPIED_ICON,
-      image: CAR_IMAGE_ELEMENT, // Dùng ảnh đã load sẵn
+      image: CAR_IMAGE_ELEMENT,
       width: 100,
       height: 150,
       x: -10,
       y: -35,
       listening: false,
+      perfectDrawEnabled: false,
     });
     group.add(icon);
 
@@ -719,7 +769,6 @@ export function useKonvaStage() {
   const parkingSlotGroupInteractEvent = (group: Konva.Group) => {
     const icon = group.findOne('Image');
     if (icon) {
-      // updateParkingSlotInfoPosition(group);
       return;
     }
     updatePosition(group);
@@ -745,7 +794,7 @@ export function useKonvaStage() {
         n.shadowColor('transparent');
       }
     });
-    currentLayer.batchDraw();
+    throttledBatchDraw();
   };
 
   const resetParkingSlotsStatus = (): void => {
@@ -758,31 +807,25 @@ export function useKonvaStage() {
       const id = group.attrs.id;
       if (![SHAPE_ID.PARKING_SLOT_GROUP_RECT, SHAPE_ID.PARKING_SLOT_GROUP].includes(id)) return;
 
-      // 1. Xóa Icon xe và Nền đen (nếu có) bằng ID
       const occupiedIcon = group.findOne(`#${SHAPE_ID.SLOT_OCCUPIED_ICON}`);
       if (occupiedIcon) occupiedIcon.destroy();
 
       const bgBlack = group.findOne('#SLOT_BG_BLACK');
       if (bgBlack) bgBlack.destroy();
 
-      // 2. Tìm Shape chính và Text node
       const textNode = group.findOne('Text') as Konva.Text | null;
 
-      // Tìm shape chính: là node đầu tiên trong group (thường là Line hoặc Rect gốc)
       const mainShape = group
-        .getChildren()
-        .find(
-          (node) => node.id() === SHAPE_ID.PARKING_SLOT || node.id() === SHAPE_ID.PARKING_SLOT_RECT,
-        ) as Konva.Shape;
+          .getChildren()
+          .find(
+              (node) => node.id() === SHAPE_ID.PARKING_SLOT || node.id() === SHAPE_ID.PARKING_SLOT_RECT,
+          ) as Konva.Shape;
 
-      // 3. Reset màu sắc cho loại RECT
       if (id === SHAPE_ID.PARKING_SLOT_GROUP_RECT && mainShape) {
-        mainShape.fill('transparent'); // Đưa về trong suốt hoặc màu mặc định của bạn
+        mainShape.fill('transparent');
       }
 
-      // 4. Căn giữa lại Text node (Quan trọng!)
       if (textNode && mainShape) {
-        // Dùng width/height trực tiếp từ shape để tính tâm
         const centerX = mainShape.width() / 2;
         const centerY = mainShape.height() / 2;
 
@@ -795,7 +838,7 @@ export function useKonvaStage() {
       }
     });
 
-    currentLayer.batchDraw();
+    throttledBatchDraw();
   };
 
   const updateParkingSlotStatus = async (parkingLotId: number) => {
@@ -804,6 +847,8 @@ export function useKonvaStage() {
 
     const mapSlotsStatus = new Map(slots.map((item: any) => [item.slotCode, item.status]));
     const groups = (layer.value?.find('Group') as Konva.Group[]) || [];
+
+    let hasChanges = false;
 
     groups.forEach((group) => {
       const id = group.attrs.id;
@@ -818,12 +863,16 @@ export function useKonvaStage() {
 
       if (status === PARKING_SLOT_STATUS.OCCUPIED && !hasIcon) {
         addOccupiedIcon(group, textNode);
+        hasChanges = true;
       } else if (status === PARKING_SLOT_STATUS.FREE && hasIcon) {
         removeOccupiedIcon(group, textNode);
+        hasChanges = true;
       }
     });
 
-    layer.value?.batchDraw();
+    if (hasChanges) {
+      throttledBatchDraw();
+    }
   };
 
   const removeOccupiedIcon = (group: Konva.Group, text: Konva.Text) => {
@@ -834,10 +883,10 @@ export function useKonvaStage() {
     if (bgBlack) bgBlack.destroy();
 
     const mainShape = group
-      .getChildren()
-      .find(
-        (n) => n.id() === SHAPE_ID.PARKING_SLOT || n.id() === SHAPE_ID.PARKING_SLOT_RECT,
-      ) as Konva.Shape;
+        .getChildren()
+        .find(
+            (n) => n.id() === SHAPE_ID.PARKING_SLOT || n.id() === SHAPE_ID.PARKING_SLOT_RECT,
+        ) as Konva.Shape;
 
     if (mainShape) {
       if (group.id() === SHAPE_ID.PARKING_SLOT_GROUP_RECT) {
@@ -887,6 +936,7 @@ export function useKonvaStage() {
     attachStageZoomEvent,
     disableDraggableEvent,
     resetHighlightSlots,
-    resetParkingSlotsStatus: () => {},
+    resetParkingSlotsStatus,
+    throttledBatchDraw,
   };
 }

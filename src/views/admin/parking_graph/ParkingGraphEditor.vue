@@ -83,6 +83,7 @@
     attachMoveStageEvent,
     attachStageZoomEvent,
     disableDraggableEvent,
+    throttledBatchDraw,
   } = useKonvaStage();
 
   const route = useRoute();
@@ -197,14 +198,12 @@
     await setParkingSlotStatus(parkingLotId);
     await nextTick();
     await highlightParkingSlot();
-  }, 300);
+  }, 500);
 
   const connectWebSocket = () => {
     if (!canViewSlotStatus.value) return;
 
-    // Lấy WebSocket URL từ biến môi trường
     const wsUrl = import.meta.env.VITE_APP_API_URL + 'ws-parking/';
-    console.log(wsUrl)
     const socket = new SockJS(wsUrl);
 
     stompClient = Stomp.over(socket);
@@ -217,7 +216,7 @@
         }
       });
     });
-  }
+  };
 
   watch(drawEvent, (val) => {
     if (
@@ -248,6 +247,8 @@
     overflow: hidden;
     display: flex;
     justify-content: center;
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
   }
 
   .toolbar {

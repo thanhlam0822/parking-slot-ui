@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:prod": "vite --mode prod"
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",
