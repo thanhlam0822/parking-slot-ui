@@ -7,6 +7,7 @@ import ParkingGraphEditor from '../views/admin/parking_graph/ParkingGraphEditor.
 import { isTokenExpired } from '../utils/jwt.ts';
 import { useAuth } from '../store/useAuth.ts';
 import AdminLogin from '../views/admin/auth/AdminLogin.vue';
+import AdminRegister from '../views/admin/auth/AdminRegister.vue';
 
 const routes = [
   // {
@@ -51,6 +52,11 @@ const routes = [
   {
     ...pages.adminLogin,
     component: AdminLogin,
+    meta: { public: true },
+  },
+  {
+    ...pages.adminRegister,
+    component: AdminRegister,
     meta: { public: true },
   },
   {

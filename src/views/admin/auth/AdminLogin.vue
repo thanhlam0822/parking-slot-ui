@@ -12,7 +12,7 @@
             >
               <span class="text-white text-h5 font-weight-bold">P</span>
             </v-sheet>
-            <h1 class="text-h4 font-weight-bold">Parking Admin</h1>
+            <h1 class="text-h4 font-weight-bold">QUẢN LÝ BÃI XE</h1>
           </div>
         </div>
 
@@ -52,15 +52,27 @@
             Đăng nhập
           </v-btn>
 
-          <div class="d-flex justify-end">
-            <a href="#" class="text-body-2 text-black font-weight-medium forgot-pw">
-              Quên mật khẩu?
-            </a>
+          <div class="d-flex justify-space-between">
+            <div class="text-body-2">
+              <span class="text-black">Chưa có tài khoản?</span>
+              <router-link
+                :to="pages.adminRegister.path"
+                class="text-black font-weight-bold"
+              >
+                Đăng kí ngay
+              </router-link>
+            </div>
+            <div>
+              <a href="#" class="text-body-2 text-black font-weight-medium forgot-pw">
+                Quên mật khẩu?
+              </a>
+            </div>
           </div>
         </v-form>
       </v-card>
     </v-main>
   </v-app>
+  <div></div>
 </template>
 
 <script lang="ts" setup>
