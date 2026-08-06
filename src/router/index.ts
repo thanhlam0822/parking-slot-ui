@@ -2,49 +2,14 @@ import { createRouter, createWebHistory } from 'vue-router';
 import pages from './pages.ts';
 import AdminLayout from '../views/admin/AdminLayout.vue';
 import AdminHome from '../views/admin/auth/AdminHome.vue';
-import ParkingLotManagement from '../views/admin/parking_lot/ParkingLotManagement.vue';
 import ParkingGraphEditor from '../views/admin/parking_graph/ParkingGraphEditor.vue';
 import { isTokenExpired } from '../utils/jwt.ts';
 import { useAuth } from '../store/useAuth.ts';
 import AdminLogin from '../views/admin/auth/AdminLogin.vue';
 import AdminRegister from '../views/admin/auth/AdminRegister.vue';
+import constants from '../utils/constants.ts';
 
 const routes = [
-  // {
-  //     component: UserLayout,
-  //     path: "/",
-  //     children: [
-  //         {
-  //             ...pages.userHome,
-  //             component: UserHome
-  //         },
-  //
-  //         {
-  //             ...pages.userLogin,
-  //             component: UserLogin
-  //         },
-  //         {
-  //             ...pages.userRegister,
-  //             component: UserRegister
-  //         },
-  //         {
-  //             ...pages.registerParkingLot,
-  //             component: RegisterParkingLotForm
-  //         },
-  //         {
-  //             ...pages.adminLogin,
-  //             component: AdminLogin
-  //         },
-  //         {
-  //             ...pages.bookingTicket,
-  //             component: BookingTicket
-  //         },
-  //         {
-  //             ...pages.ticketDetail,
-  //             component: TicketDetail
-  //         }
-  //     ]
-  // },
   {
     path: '/',
     redirect: pages.adminLogin.path,
@@ -67,10 +32,6 @@ const routes = [
       {
         ...pages.adminHome,
         component: AdminHome,
-      },
-      {
-        ...pages.parkingLotManagement,
-        component: ParkingLotManagement,
       },
       {
         ...pages.parkingGraphEditorAdmin,
