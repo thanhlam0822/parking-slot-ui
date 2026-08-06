@@ -15,13 +15,71 @@
       </template>
     </v-navigation-drawer>
 
-    <v-app-bar border="b" flat>
-      <v-app-bar-title>{{ auth.user.email }}</v-app-bar-title>
-      <template v-slot:append>
-        <v-btn color="error" variant="text" prepend-icon="mdi-logout" @click="auth.logout()">
-          Đăng xuất
-        </v-btn>
-      </template>
+    <v-app-bar border="b" flat class="px-3">
+      <div class="text-subtitle-1 font-weight-medium text-grey-darken-2">Trang chủ</div>
+
+      <v-spacer></v-spacer>
+
+      <v-menu offset-y transition="scale-transition">
+        <template v-slot:activator="{ props }">
+          <div
+            v-bind="props"
+            class="d-flex align-center cursor-pointer pa-1 rounded-lg user-select-none hover-bg"
+          >
+            <v-avatar size="36" :color="auth?.avatarUrl ? undefined : 'primary'" class="mr-2">
+              <v-img v-if="auth?.avatarUrl" :src="auth.avatarUrl" alt="Avatar" />
+              <span v-else class="text-subtitle-2 font-weight-bold text-white">
+                {{ getUserInitials(auth?.fullName) }}
+              </span>
+            </v-avatar>
+
+            <div class="d-none d-sm-flex flex-column mr-1">
+              <span class="text-body-2 font-weight-bold leading-tight">
+                {{ auth?.fullName }}
+              </span>
+              <span class="text-caption text-grey" style="font-size: 11px !important">
+                {{ auth?.email }}
+              </span>
+            </div>
+
+            <v-icon icon="mdi-chevron-down" size="small" class="text-grey-darken-1 ml-1"></v-icon>
+          </div>
+        </template>
+
+        <v-list class="mt-2" elevation="4" rounded="lg" min-width="210" density="compact">
+          <v-list-item value="profile" @click="goToProfile">
+            <template v-slot:prepend>
+              <v-icon icon="mdi-account-outline" size="small" class="mr-n2"></v-icon>
+            </template>
+            <v-list-item-title class="text-body-2">Thông tin cá nhân</v-list-item-title>
+          </v-list-item>
+
+          <v-list-item value="change-password" @click="goToChangePassword">
+            <template v-slot:prepend>
+              <v-icon icon="mdi-lock-outline" size="small" class="mr-n2"></v-icon>
+            </template>
+            <v-list-item-title class="text-body-2">Đổi mật khẩu</v-list-item-title>
+          </v-list-item>
+
+          <v-list-item value="settings" @click="goToSettings">
+            <template v-slot:prepend>
+              <v-icon icon="mdi-cog-outline" size="small" class="mr-n2"></v-icon>
+            </template>
+            <v-list-item-title class="text-body-2">Cài đặt khác</v-list-item-title>
+          </v-list-item>
+
+          <v-divider class="my-1"></v-divider>
+
+          <v-list-item value="logout" color="error" @click="auth.logout()">
+            <template v-slot:prepend>
+              <v-icon icon="mdi-logout" color="error" size="small" class="mr-n2"></v-icon>
+            </template>
+            <v-list-item-title class="text-body-2 text-error font-weight-medium">
+              Đăng xuất
+            </v-list-item-title>
+          </v-list-item>
+        </v-list>
+      </v-menu>
     </v-app-bar>
 
     <v-main>
@@ -34,9 +92,11 @@
 
 <script lang="ts" setup>
   import { ref } from 'vue';
+  import { useRouter } from 'vue-router';
   import AdminMenu from '@/components/admin/AdminMenu.vue';
   import { useAuth } from '@/store/useAuth';
 
+  const router = useRouter();
   const drawer = ref(true);
   const isRail = ref(false);
   const auth = useAuth();
@@ -44,4 +104,38 @@
   const collapsedEvt = () => {
     isRail.value = !isRail.value;
   };
+
+  const goToProfile = () => {
+    //do it later
+    router.push('/profile');
+  };
+  const goToChangePassword = () => {
+    //do it later
+    // router.push('/change-password')
+  };
+  const goToSettings = () => {
+    // starting to do when have idea
+    // router.push('/settings');
+  };
+
+  const getUserInitials = (name?: string) => {
+    if (!name) return 'U';
+    const words = name.trim().split(' ');
+    if (words.length === 1) return words[0].charAt(0).toUpperCase();
+    return words[words.length - 1].charAt(0).toUpperCase();
+  };
 </script>
+
+<style scoped>
+  .cursor-pointer {
+    cursor: pointer;
+  }
+
+  .user-select-none {
+    user-select: none;
+  }
+
+  .hover-bg:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+</style>

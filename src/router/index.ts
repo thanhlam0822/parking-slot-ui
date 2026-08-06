@@ -93,11 +93,27 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const auth = useAuth();
   const token = auth.token;
-  if (to.meta.public) return true;
+
+  if (to.meta.public) {
+    if (token && !isTokenExpired(token) && to.path === pages.adminLogin.path) {
+      return pages.adminHome.path;
+    }
+    return true;
+  }
 
   if (!token || isTokenExpired(token)) {
-    return pages.adminLogin.path;
+    if (token) {
+      auth.setToken('');
+      auth.userInfo = null;
+      auth.user = null;
+      localStorage.removeItem(constants.USER_TOKEN_KEY);
+    }
+
+    if (to.path !== pages.adminLogin.path) {
+      return pages.adminLogin.path;
+    }
   }
+
   return true;
 });
 

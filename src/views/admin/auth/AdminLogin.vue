@@ -55,10 +55,7 @@
           <div class="d-flex justify-space-between">
             <div class="text-body-2">
               <span class="text-black">Chưa có tài khoản?</span>
-              <router-link
-                :to="pages.adminRegister.path"
-                class="text-black font-weight-bold"
-              >
+              <router-link :to="pages.adminRegister.path" class="text-black font-weight-bold">
                 Đăng kí ngay
               </router-link>
             </div>
@@ -107,6 +104,7 @@
       const token = await AuthApi.login(username.value, password.value);
       auth.setToken(token);
       auth.getTokenInformation();
+      await auth.fetchUserProfile();
       redirectAfterLogin();
     } catch (error) {
       console.error('Login failed', error);
