@@ -253,8 +253,6 @@
   };
 
   const fetchParkingLots = async (page = 0) => {
-    console.log(page);
-    console.log(pageSize.value);
     try {
       if (page === 0) loadingLots.value = true;
       else loadingMore.value = true;

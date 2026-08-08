@@ -32,6 +32,7 @@
             hide-details
             prepend-inner-icon="mdi-magnify"
             class="bg-white"
+            @keyup.enter="getParkingLotsByVerificationStatus(0, pageSize, statusFilter, search)"
           />
           <v-select
             v-model="statusFilter"
@@ -41,18 +42,27 @@
             hide-details
             style="width: 160px"
             class="bg-white"
+            @update:model-value="
+              getParkingLotsByVerificationStatus(0, pageSize, statusFilter, search)
+            "
           />
         </div>
       </v-card-title>
       <v-divider />
 
-      <v-data-table
+      <v-data-table-server
+        height="300px"
+        fixed-header
         :headers="headers"
-        :items="requests"
+        :items="parkingLotVerifications"
+        :items-length="totalElements"
+        :items-per-page="pageSize"
+        :items-per-page-options="[10, 15, 20, 25]"
         :loading="loading"
         density="compact"
         hover
         class="parking-table elevation-0"
+        @update:options="handleOptionsUpdate"
       >
         <template #item.status="{ item }">
           <v-chip
@@ -76,7 +86,7 @@
             Xem chi tiết
           </v-btn>
         </template>
-      </v-data-table>
+      </v-data-table-server>
     </v-card>
   </v-container>
 </template>
@@ -85,17 +95,24 @@
   import { ref } from 'vue';
   import { useRouter } from 'vue-router';
   import pages from '@/router/pages.ts';
+  import ParkingLotApi from '@/api/parking-lot-api.ts';
+  import { useToastStore } from '@/store/toast.js';
 
   const router = useRouter();
+  const toastStore = useToastStore();
   const search = ref('');
-  const statusFilter = ref('PENDING_VERIFICATION');
+  const statusFilter = ref('');
   const loading = ref(false);
+  const parkingLotVerifications = ref([]);
+  const currentPage = ref(1);
+  const pageSize = ref(10);
+  const totalElements = ref(0);
 
   const headers = [
-    { title: 'TÊN BÃI', key: 'name' },
-    { title: 'ĐỊA ĐIỂM', key: 'address' },
+    { title: 'TÊN BÃI', key: 'parkingLotName' },
+    { title: 'ĐỊA ĐIỂM', key: 'parkingLotAddress' },
     { title: 'CHỦ BÃI', key: 'ownerName' },
-    { title: 'NGÀY GỬI', key: 'createdAt' },
+    { title: 'NGÀY GỬI', key: 'createdDate' },
     { title: 'TRẠNG THÁI', key: 'status', sortable: false },
     { title: '', key: 'actions', sortable: false, align: 'center' as const },
   ];
@@ -136,45 +153,56 @@
   ]);
 
   const statusOptions = [
-    { title: 'Chờ phê duyệt', value: 'PENDING_VERIFICATION' },
-    { title: 'Đã phê duyệt', value: 'ACTIVE' },
+    { title: 'Chờ phê duyệt', value: 'PENDING' },
+    { title: 'Đã phê duyệt', value: 'APPROVED' },
     { title: 'Đã từ chối', value: 'REJECTED' },
-    { title: 'Tất cả', value: 'ALL' },
+    { title: 'Tất cả', value: '' },
   ];
-
-  const requests = ref([
-    {
-      id: 101,
-      name: 'Bãi đỗ Sông Hồng',
-      address: '123 Đường Trần Hưng Đạo, Hoàn Kiếm',
-      ownerName: 'Nguyễn Văn A',
-      createdAt: '15/10/2023',
-      status: 'PENDING_VERIFICATION',
-    },
-    {
-      id: 102,
-      name: 'Bãi đỗ Tân Sơn Nhất',
-      address: '18 Trường Sơn, Tân Bình',
-      ownerName: 'Trần Văn B',
-      createdAt: '16/10/2023',
-      status: 'PENDING_VERIFICATION',
-    },
-  ]);
 
   const getStatusColor = (s: string) =>
     ({
-      PENDING_VERIFICATION: 'warning',
-      ACTIVE: 'success',
+      PENDING: 'warning',
+      APPROVED: 'success',
       REJECTED: 'error',
     })[s] || 'grey';
   const getStatusText = (s: string) =>
     ({
-      PENDING_VERIFICATION: 'Chờ phê duyệt',
-      ACTIVE: 'Đã phê duyệt',
+      PENDING: 'Chờ phê duyệt',
+      APPROVED: 'Đã phê duyệt',
       REJECTED: 'Đã từ chối',
     })[s] || s;
 
   const goToDetail = (id: number) => router.push(pages.approvalParkingLotDetail.path);
+
+  const handleOptionsUpdate = (options: { page: number; itemsPerPage: number; sortBy: any[] }) => {
+    currentPage.value = options.page;
+    pageSize.value = options.itemsPerPage;
+    getParkingLotsByVerificationStatus(
+      currentPage.value - 1,
+      pageSize.value,
+      statusFilter.value,
+      search.value,
+    );
+  };
+
+  const getParkingLotsByVerificationStatus = async (
+    page: number,
+    size: number,
+    status: string,
+    keyword: string,
+  ) => {
+    try {
+      loading.value = true;
+      const { content, totalElements: total } =
+        await ParkingLotApi.getParkingLotsByVerificationStatus(page, size, status, keyword);
+      parkingLotVerifications.value = content;
+      totalElements.value = total;
+    } catch (error) {
+      toastStore.triggerToast(error, 'error');
+    } finally {
+      loading.value = false;
+    }
+  };
 </script>
 <style scoped lang="scss">
   :deep(.parking-table .v-data-table__tr td) {

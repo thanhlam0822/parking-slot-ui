@@ -9,19 +9,6 @@ class ParkingLotApi {
     });
   }
 
-  async getUnverifiedParkingLots(page: number, size: number) {
-    const { data } = await request.get(
-      '/parking-lot-service/parking-lot/get-unverified-parking-lots',
-      {
-        params: {
-          page: page,
-          size: size,
-        },
-      },
-    );
-    return data;
-  }
-
   async verifyParkingLot(payload: any) {
     await request.post('/parking-lot-service/parking-lot-verification/verify-parking-lot', payload);
   }
@@ -119,6 +106,26 @@ class ParkingLotApi {
         size: size,
       },
     });
+    return data;
+  }
+
+  async getParkingLotsByVerificationStatus(
+    page: number,
+    size: number,
+    status: string,
+    keyword: string,
+  ) {
+    const { data } = await request.get(
+      '/parking-lot-service/parking-lot/get-parking-lots-by-verification-status',
+      {
+        params: {
+          page: page,
+          size: size,
+          status: status || undefined,
+          keyword: keyword?.trim() || undefined,
+        },
+      },
+    );
     return data;
   }
 }
