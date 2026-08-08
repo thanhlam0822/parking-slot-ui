@@ -1,0 +1,192 @@
+<template>
+  <v-container fluid class="pa-6">
+    <v-row class="mb-4">
+      <v-col cols="12" sm="6" md="3" v-for="(stat, idx) in stats" :key="idx">
+        <v-card
+          elevation="2"
+          class="rounded-lg pa-4 border-start-lg"
+          :style="{ borderBottom: `4px solid ${stat.color} !important` }"
+        >
+          <div class="d-flex align-center justify-space-between">
+            <div>
+              <div class="text-caption text-grey-darken-1 font-weight-bold">{{ stat.title }}</div>
+              <div class="text-h5 font-weight-black mt-1">{{ stat.value }}</div>
+            </div>
+            <v-avatar :color="stat.bgColor" rounded size="48">
+              <v-icon :color="stat.darkColor">{{ stat.icon }}</v-icon>
+            </v-avatar>
+          </div>
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <v-card elevation="2" class="rounded-lg">
+      <v-card-title class="pa-4 bg-grey-lighten-5 d-flex align-center justify-space-between">
+        <span class="text-subtitle-1 font-weight-bold">Danh sách yêu cầu phê duyệt</span>
+        <div class="d-flex ga-2" style="width: 350px">
+          <v-text-field
+            v-model="search"
+            density="compact"
+            variant="outlined"
+            placeholder="Tìm bãi đỗ, chủ bãi..."
+            hide-details
+            prepend-inner-icon="mdi-magnify"
+            class="bg-white"
+          />
+          <v-select
+            v-model="statusFilter"
+            :items="statusOptions"
+            density="compact"
+            variant="outlined"
+            hide-details
+            style="width: 160px"
+            class="bg-white"
+          />
+        </div>
+      </v-card-title>
+      <v-divider />
+
+      <v-data-table
+        :headers="headers"
+        :items="requests"
+        :loading="loading"
+        density="compact"
+        hover
+        class="parking-table elevation-0"
+      >
+        <template #item.status="{ item }">
+          <v-chip
+            :color="getStatusColor(item.status)"
+            size="x-small"
+            label
+            class="font-weight-bold px-2"
+          >
+            {{ getStatusText(item.status) }}
+          </v-chip>
+        </template>
+
+        <template #item.actions="{ item }">
+          <v-btn
+            size="x-small"
+            color="primary"
+            variant="flat"
+            class="text-none px-3"
+            @click="goToDetail(item.id)"
+          >
+            Xem chi tiết
+          </v-btn>
+        </template>
+      </v-data-table>
+    </v-card>
+  </v-container>
+</template>
+
+<script setup lang="ts">
+  import { ref } from 'vue';
+  import { useRouter } from 'vue-router';
+  import pages from '@/router/pages.ts';
+
+  const router = useRouter();
+  const search = ref('');
+  const statusFilter = ref('PENDING_VERIFICATION');
+  const loading = ref(false);
+
+  const headers = [
+    { title: 'TÊN BÃI', key: 'name' },
+    { title: 'ĐỊA ĐIỂM', key: 'address' },
+    { title: 'CHỦ BÃI', key: 'ownerName' },
+    { title: 'NGÀY GỬI', key: 'createdAt' },
+    { title: 'TRẠNG THÁI', key: 'status', sortable: false },
+    { title: '', key: 'actions', sortable: false, align: 'center' as const },
+  ];
+
+  const stats = ref([
+    {
+      title: 'YÊU CẦU ĐANG CHỜ',
+      value: 12,
+      icon: 'mdi-clock-outline',
+      color: '#1E88E5',
+      bgColor: 'blue-lighten-5',
+      darkColor: 'blue-darken-2',
+    },
+    {
+      title: 'YÊU CẦU MỚI (HÔM NAY)',
+      value: 5,
+      icon: 'mdi-file-document-outline',
+      color: '#00ACC1',
+      bgColor: 'cyan-lighten-5',
+      darkColor: 'cyan-darken-2',
+    },
+    {
+      title: 'ĐÃ PHÊ DUYỆT (HÔM NAY)',
+      value: 8,
+      icon: 'mdi-check-circle-outline',
+      color: '#43A047',
+      bgColor: 'green-lighten-5',
+      darkColor: 'green-darken-2',
+    },
+    {
+      title: 'ĐÃ TỪ CHỐI (HÔM NAY)',
+      value: 2,
+      icon: 'mdi-close-circle-outline',
+      color: '#E53935',
+      bgColor: 'red-lighten-5',
+      darkColor: 'red-darken-2',
+    },
+  ]);
+
+  const statusOptions = [
+    { title: 'Chờ phê duyệt', value: 'PENDING_VERIFICATION' },
+    { title: 'Đã phê duyệt', value: 'ACTIVE' },
+    { title: 'Đã từ chối', value: 'REJECTED' },
+    { title: 'Tất cả', value: 'ALL' },
+  ];
+
+  const requests = ref([
+    {
+      id: 101,
+      name: 'Bãi đỗ Sông Hồng',
+      address: '123 Đường Trần Hưng Đạo, Hoàn Kiếm',
+      ownerName: 'Nguyễn Văn A',
+      createdAt: '15/10/2023',
+      status: 'PENDING_VERIFICATION',
+    },
+    {
+      id: 102,
+      name: 'Bãi đỗ Tân Sơn Nhất',
+      address: '18 Trường Sơn, Tân Bình',
+      ownerName: 'Trần Văn B',
+      createdAt: '16/10/2023',
+      status: 'PENDING_VERIFICATION',
+    },
+  ]);
+
+  const getStatusColor = (s: string) =>
+    ({
+      PENDING_VERIFICATION: 'warning',
+      ACTIVE: 'success',
+      REJECTED: 'error',
+    })[s] || 'grey';
+  const getStatusText = (s: string) =>
+    ({
+      PENDING_VERIFICATION: 'Chờ phê duyệt',
+      ACTIVE: 'Đã phê duyệt',
+      REJECTED: 'Đã từ chối',
+    })[s] || s;
+
+  const goToDetail = (id: number) => router.push(pages.approvalParkingLotDetail.path);
+</script>
+<style scoped lang="scss">
+  :deep(.parking-table .v-data-table__tr td) {
+    height: 42px !important;
+    font-size: 13px !important;
+    color: #2c3e50 !important;
+    border-bottom: 1px solid #f0f0f0 !important;
+    vertical-align: middle !important;
+  }
+
+  :deep(.v-data-table th) {
+    background-color: #f5f5f5 !important;
+    vertical-align: middle;
+  }
+</style>

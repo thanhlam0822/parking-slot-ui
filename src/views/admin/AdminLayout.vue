@@ -16,7 +16,7 @@
     </v-navigation-drawer>
 
     <v-app-bar border="b" flat class="px-3">
-      <div class="text-subtitle-1 font-weight-medium text-grey-darken-2">Trang chủ</div>
+      <div class="text-subtitle-1 font-weight-medium text-grey-darken-2">{{ currentTitle }}</div>
 
       <v-spacer></v-spacer>
 
@@ -91,16 +91,21 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref } from 'vue';
-  import { useRouter } from 'vue-router';
+  import { computed, ref } from 'vue';
+  import { useRoute, useRouter } from 'vue-router';
   import AdminMenu from '@/components/admin/AdminMenu.vue';
   import { useAuth } from '@/store/useAuth';
 
   const router = useRouter();
+  const route = useRoute();
   const drawer = ref(true);
   const isRail = ref(false);
   const auth = useAuth();
-
+  // Khi fetch API lấy xong thông tin bãi đỗ xe
+  // route.meta.title = `Chi tiết: ${parkingLotName.value}`;
+  const currentTitle = computed(() => {
+    return route.meta?.title as string;
+  });
   const collapsedEvt = () => {
     isRail.value = !isRail.value;
   };

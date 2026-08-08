@@ -8,6 +8,10 @@ import { useAuth } from '../store/useAuth.ts';
 import AdminLogin from '../views/admin/auth/AdminLogin.vue';
 import AdminRegister from '../views/admin/auth/AdminRegister.vue';
 import constants from '../utils/constants.ts';
+import RegisterParkingLot from '../views/admin/parking_lot/RegisterParkingLot.vue';
+import ParkingLot from '../views/admin/parking_lot/ParkingLot.vue';
+import ApprovalParkingLot from '../views/admin/parking_lot/ApprovalParkingLot.vue';
+import ApprovalParkingLotDetail from '../views/admin/parking_lot/ApprovalParkingLotDetail.vue';
 
 const routes = [
   {
@@ -36,6 +40,22 @@ const routes = [
       {
         ...pages.parkingGraphEditorAdmin,
         component: ParkingGraphEditor,
+      },
+      {
+        ...pages.registerParkingLot,
+        component: RegisterParkingLot,
+      },
+      {
+        ...pages.ownerParkingLot,
+        component: ParkingLot,
+      },
+      {
+        ...pages.approvalParkingLot,
+        component: ApprovalParkingLot,
+      },
+      {
+        ...pages.approvalParkingLotDetail,
+        component: ApprovalParkingLotDetail,
       },
     ],
   },

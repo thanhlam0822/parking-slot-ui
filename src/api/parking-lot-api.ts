@@ -1,8 +1,12 @@
 import request from './request.ts';
 
-class AuthApi {
-  async create(payload: any) {
-    return await request.post('/parking-lot-service/parking-lot/create', payload);
+class ParkingLotApi {
+  async create(payload: FormData) {
+    return await request.post('/parking-lot-service/parking-lot/create', payload, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
   }
 
   async getUnverifiedParkingLots(page: number, size: number) {
@@ -107,6 +111,16 @@ class AuthApi {
     );
     return data;
   }
+
+  async getMyActiveParkingLots(page: number, size: number) {
+    const { data } = await request.get('/parking-lot-service/parking-lot/my-active-parking-lots', {
+      params: {
+        page: page,
+        size: size,
+      },
+    });
+    return data;
+  }
 }
 
-export default new AuthApi();
+export default new ParkingLotApi();

@@ -1,7 +1,7 @@
 const pages = {
   adminLogin: { name: 'Admin login', path: '/login' },
   adminLayout: { name: 'Admin Layout', path: '/admin' },
-  adminHome: { name: 'Admin home', path: '/admin/home' },
+  adminHome: { name: 'Admin home', path: '/admin/home', meta: { title: 'Trang chủ' } },
   adminRegister: { name: 'Admin register', path: '/register' },
   parkingLotManagement: { name: 'Parking Lot Management', path: '/admin/parking-lot-management' },
   parkingGraphEditorAdmin: {
@@ -9,6 +9,26 @@ const pages = {
     path: '/admin/parking-graph-editor/:id',
   },
   parkingGraphEditor: { name: 'Parking Graph Editor', path: '/parking-graph-editor/:id' },
+  registerParkingLot: {
+    name: 'Register Parking Lot Management',
+    path: '/admin/register-parking-lot',
+    meta: { title: 'Đăng ký bãi đỗ mới' },
+  },
+  ownerParkingLot: {
+    name: 'Owner Parking Lot',
+    path: '/admin/owner-parking-lot',
+    meta: { title: 'Bãi đỗ của tôi' },
+  },
+  approvalParkingLot: {
+    name: 'Approval Parking Lot',
+    path: '/admin/approval-parking-lot',
+    meta: { title: 'Phê duyệt bãi đỗ xe' },
+  },
+  approvalParkingLotDetail: {
+    name: 'Approval Parking Lot Detail',
+    path: '/admin/approval-parking-lot-detail',
+    meta: { title: 'Chi tiết bãi đỗ xe' },
+  },
 };
 
 export default pages;

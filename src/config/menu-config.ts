@@ -23,13 +23,13 @@ export const menuItems: MenuItem[] = [
   {
     title: 'Đăng ký bãi đỗ mới',
     icon: 'mdi-file-document-plus-outline',
-    to: pages.ownerRegisterParking?.path,
+    to: pages.registerParkingLot?.path,
     roles: ['OWNER'],
   },
   {
     title: 'Bãi đỗ của tôi',
     icon: 'mdi-parking',
-    to: pages.ownerParkingLots?.path,
+    to: pages.ownerParkingLot?.path,
     roles: ['OWNER'],
   },
 
@@ -41,7 +41,7 @@ export const menuItems: MenuItem[] = [
   {
     title: 'Phê duyệt bãi đỗ xe',
     icon: 'mdi-check-decagram-outline',
-    to: pages.adminApproveParking?.path,
+    to: pages.approvalParkingLot?.path,
     roles: ['ADMIN'],
   },
   {
