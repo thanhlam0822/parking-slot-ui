@@ -128,6 +128,23 @@ class ParkingLotApi {
     );
     return data;
   }
+
+  async getVerificationStats() {
+    const { data } = await request.get('/parking-lot-service/parking-lot-verification//get-stats');
+    return data;
+  }
+
+  async getApprovalParkingLotDetail(parkingLotId: number) {
+    const { data } = await request.get(
+      '/parking-lot-service/parking-lot/get-approval-parking-lot-detail',
+      {
+        params: {
+          parkingLotId: parkingLotId,
+        },
+      },
+    );
+    return data;
+  }
 }
 
 export default new ParkingLotApi();

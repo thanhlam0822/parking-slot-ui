@@ -16,7 +16,24 @@
     </v-navigation-drawer>
 
     <v-app-bar border="b" flat class="px-3">
-      <div class="text-subtitle-1 font-weight-medium text-grey-darken-2">{{ currentTitle }}</div>
+      <div class="d-flex align-center">
+        <v-tooltip v-if="route.meta?.showBack" text="Quay lại" location="bottom">
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              icon="mdi-arrow-left"
+              variant="text"
+              density="comfortable"
+              class="mr-2 text-grey-darken-2"
+              @click="handleBack"
+            />
+          </template>
+        </v-tooltip>
+
+        <div class="text-subtitle-1 font-weight-bold text-grey-darken-3">
+          {{ currentTitle }}
+        </div>
+      </div>
 
       <v-spacer></v-spacer>
 
@@ -128,6 +145,16 @@
     const words = name.trim().split(' ');
     if (words.length === 1) return words[0].charAt(0).toUpperCase();
     return words[words.length - 1].charAt(0).toUpperCase();
+  };
+
+  const handleBack = () => {
+    const fallbackPath = route.meta?.backPath as string;
+    router.push(fallbackPath);
+    // if (window.history.state?.back) {
+    //   router.back();
+    // } else {
+    //   router.push((route.meta?.backPath as string) || '/admin/home');
+    // }
   };
 </script>
 

@@ -81,7 +81,7 @@
             color="primary"
             variant="flat"
             class="text-none px-3"
-            @click="goToDetail(item.id)"
+            @click="goToDetail(item.parkingLotId)"
           >
             Xem chi tiết
           </v-btn>
@@ -92,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref } from 'vue';
+  import { onMounted, ref } from 'vue';
   import { useRouter } from 'vue-router';
   import pages from '@/router/pages.ts';
   import ParkingLotApi from '@/api/parking-lot-api.ts';
@@ -107,7 +107,6 @@
   const currentPage = ref(1);
   const pageSize = ref(10);
   const totalElements = ref(0);
-
   const headers = [
     { title: 'TÊN BÃI', key: 'parkingLotName' },
     { title: 'ĐỊA ĐIỂM', key: 'parkingLotAddress' },
@@ -117,40 +116,7 @@
     { title: '', key: 'actions', sortable: false, align: 'center' as const },
   ];
 
-  const stats = ref([
-    {
-      title: 'YÊU CẦU ĐANG CHỜ',
-      value: 12,
-      icon: 'mdi-clock-outline',
-      color: '#1E88E5',
-      bgColor: 'blue-lighten-5',
-      darkColor: 'blue-darken-2',
-    },
-    {
-      title: 'YÊU CẦU MỚI (HÔM NAY)',
-      value: 5,
-      icon: 'mdi-file-document-outline',
-      color: '#00ACC1',
-      bgColor: 'cyan-lighten-5',
-      darkColor: 'cyan-darken-2',
-    },
-    {
-      title: 'ĐÃ PHÊ DUYỆT (HÔM NAY)',
-      value: 8,
-      icon: 'mdi-check-circle-outline',
-      color: '#43A047',
-      bgColor: 'green-lighten-5',
-      darkColor: 'green-darken-2',
-    },
-    {
-      title: 'ĐÃ TỪ CHỐI (HÔM NAY)',
-      value: 2,
-      icon: 'mdi-close-circle-outline',
-      color: '#E53935',
-      bgColor: 'red-lighten-5',
-      darkColor: 'red-darken-2',
-    },
-  ]);
+  const stats = ref();
 
   const statusOptions = [
     { title: 'Chờ phê duyệt', value: 'PENDING' },
@@ -172,7 +138,12 @@
       REJECTED: 'Đã từ chối',
     })[s] || s;
 
-  const goToDetail = (id: number) => router.push(pages.approvalParkingLotDetail.path);
+  const goToDetail = (id: number) => {
+    router.push({
+      name: pages.approvalParkingLotDetail.name,
+      params: { id: id },
+    });
+  };
 
   const handleOptionsUpdate = (options: { page: number; itemsPerPage: number; sortBy: any[] }) => {
     currentPage.value = options.page;
@@ -203,6 +174,51 @@
       loading.value = false;
     }
   };
+
+  const getVerificationStats = async () => {
+    try {
+      const response = await ParkingLotApi.getVerificationStats();
+
+      stats.value = [
+        {
+          title: 'YÊU CẦU ĐANG CHỜ',
+          value: response.waitingRequest,
+          icon: 'mdi-clock-outline',
+          color: '#1E88E5',
+          bgColor: 'blue-lighten-5',
+          darkColor: 'blue-darken-2',
+        },
+        {
+          title: 'YÊU CẦU MỚI (HÔM NAY)',
+          value: response.newRequestToday,
+          icon: 'mdi-file-document-outline',
+          color: '#00ACC1',
+          bgColor: 'cyan-lighten-5',
+          darkColor: 'cyan-darken-2',
+        },
+        {
+          title: 'ĐÃ PHÊ DUYỆT (HÔM NAY)',
+          value: response.verifiedRequestToday,
+          icon: 'mdi-check-circle-outline',
+          color: '#43A047',
+          bgColor: 'green-lighten-5',
+          darkColor: 'green-darken-2',
+        },
+        {
+          title: 'ĐÃ TỪ CHỐI (HÔM NAY)',
+          value: response.rejectedRequestToday,
+          icon: 'mdi-close-circle-outline',
+          color: '#E53935',
+          bgColor: 'red-lighten-5',
+          darkColor: 'red-darken-2',
+        },
+      ];
+    } catch (error) {
+      toastStore.triggerToast(error, 'error');
+    }
+  };
+
+  onMounted(getVerificationStats);
 </script>
 <style scoped lang="scss">
   :deep(.parking-table .v-data-table__tr td) {
@@ -216,5 +232,27 @@
   :deep(.v-data-table th) {
     background-color: #f5f5f5 !important;
     vertical-align: middle;
+  }
+
+  :deep(.leaflet-control-zoom) {
+    border: none !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+    border-radius: 8px !important;
+    overflow: hidden;
+
+    a {
+      background-color: #ffffff !important;
+      color: #333333 !important;
+      border-bottom: 1px solid #f0f0f0 !important;
+      width: 32px !important;
+      height: 32px !important;
+      line-height: 32px !important;
+      font-size: 16px !important;
+
+      &:hover {
+        background-color: #f5f5f5 !important;
+        color: #1976d2 !important;
+      }
+    }
   }
 </style>
