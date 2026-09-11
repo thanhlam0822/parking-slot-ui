@@ -72,14 +72,21 @@ export const useAuth = defineStore(
       router.push(pages.adminLogin.path).then();
     }
 
-    const getTokenInformation = () => {
-      if (!token.value) return;
-      try {
-        user.value = jwtDecode<UserInfo>(token.value);
-      } catch (error) {
-        console.error('Failed to decode JWT token:', error);
-      }
-    };
+      const getTokenInformation = (inputToken?: string) => {
+        const targetToken = inputToken ?? token.value;
+
+        if (!targetToken) {
+          user.value = null;
+          return;
+        }
+
+        try {
+          user.value = jwtDecode<UserInfo>(targetToken);
+        } catch (error) {
+          console.error('Failed to decode JWT token:', error);
+          user.value = null;
+        }
+      };
 
     const fetchUserProfile = async (): Promise<UserProfileResponse | null> => {
       if (!token.value) return null;

@@ -9,6 +9,9 @@ const Request = (baseURL: any) => {
     baseURL: baseURL,
     timeout: timeout,
     withCredentials: true,
+    headers: {
+      'skip_zrok_interstitial': 'true',
+    }
   });
 
   request.interceptors.request.use(

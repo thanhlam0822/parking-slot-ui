@@ -78,9 +78,11 @@
   import { useAuth } from '@/store/useAuth.js';
   import { useRouter } from 'vue-router';
   import pages from '@/router/pages.ts';
+  import { useToastStore } from '@/store/toast.js';
 
   const auth = useAuth();
   const router = useRouter();
+  const toastStore = useToastStore();
 
   const username = ref('');
   const password = ref('');
@@ -101,21 +103,26 @@
   async function login() {
     try {
       isLoading.value = true;
-      const token = await AuthApi.login(username.value, password.value);
-      auth.setToken(token);
-      auth.getTokenInformation();
+      const res = await AuthApi.login(username.value, password.value);
+      const rawToken = res.data;
+
+      auth.getTokenInformation(rawToken);
+
+      if (auth.user?.role !== 'ADMIN' && auth.user?.role !== 'OWNER') {
+        auth.user = null;
+        toastStore.triggerToast('Tài khoản không có quyền truy cập hệ thống!', 'error');
+        return;
+      }
+
+      auth.setToken(rawToken);
       await auth.fetchUserProfile();
-      redirectAfterLogin();
+      await router.push(pages.adminHome.path);
     } catch (error) {
-      console.error('Login failed', error);
+      const errorMessage =
+        error?.response?.data?.message || 'Đăng nhập thất bại, vui lòng thử lại!';
+      toastStore.triggerToast(errorMessage, 'error');
     } finally {
       isLoading.value = false;
-    }
-  }
-
-  function redirectAfterLogin() {
-    if (auth.user?.role === 'ADMIN' || auth.user?.role === 'OWNER') {
-      router.push(pages.adminHome.path);
     }
   }
 </script>
