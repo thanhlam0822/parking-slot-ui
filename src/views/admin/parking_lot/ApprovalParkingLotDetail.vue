@@ -13,7 +13,8 @@
           <v-row dense>
             <v-col v-for="(img, i) in lot.images" :key="i" cols="6" sm="4" md="2">
               <v-img
-                :src="img"
+                @click="openPreview(img)"
+                :src="getImageUrl(img)"
                 height="90"
                 cover
                 class="rounded bg-grey-lighten-2 cursor-pointer hover-img"
@@ -31,21 +32,21 @@
           </div>
           <div class="info-row">
             <span class="label">ID:</span>
-            <span class="value">#{{ lot.id }}</span>
+            <span class="value">#{{ lot.parkingLotId }}</span>
           </div>
           <div class="info-row">
             <span class="label">Tên bãi:</span>
             <span class="value font-weight-bold">{{ lot.name }}</span>
           </div>
           <div class="info-row">
-            <span class="label">Trạng thái:</span>
+            <span class="label">Trạng thái duyệt:</span>
             <v-chip
-              :color="getStatusColor(lot.status)"
+              :color="getStatusColor(lot.verifyStatus)"
               size="x-small"
               label
               class="font-weight-bold"
             >
-              {{ lot.status }}
+              {{ getStatusText(lot.verifyStatus) }}
             </v-chip>
           </div>
           <div class="info-row">
@@ -54,24 +55,14 @@
           </div>
         </v-card>
 
-        <!-- Box 2: Công suất & Giá -->
         <v-card elevation="2" class="rounded-lg pa-4 mb-3">
           <div class="d-flex align-center font-weight-bold text-subtitle-2 mb-3 border-b pb-2">
             <v-icon size="18" class="mr-2" color="grey-darken-2">mdi-cash-multiple</v-icon>
-            Công suất & Giá
+            Sức chứa & giá
           </div>
           <div class="info-row">
             <span class="label">Sức chứa:</span>
             <span class="value">{{ lot.capacity }} chỗ</span>
-          </div>
-          <div class="info-row">
-            <span class="label">Chỗ trống:</span>
-            <span class="value">
-              {{ lot.availableSlots }} chỗ
-              <span class="text-caption text-amber-darken-3 font-weight-medium ml-1">
-                (Gần đầy)
-              </span>
-            </span>
           </div>
           <div class="info-row">
             <span class="label">Giá mặc định:</span>
@@ -81,11 +72,10 @@
           </div>
         </v-card>
 
-        <!-- Box 3: Vị trí chi tiết & Thời gian -->
         <v-card elevation="2" class="rounded-lg pa-4 mb-3">
           <div class="d-flex align-center font-weight-bold text-subtitle-2 mb-3 border-b pb-2">
             <v-icon size="18" class="mr-2" color="grey-darken-2">mdi-map-marker-outline</v-icon>
-            Vị trí chi tiết & Thời gian
+            Vị trí chi tiết & thời gian
           </div>
           <div class="info-row align-start">
             <span class="label">Địa chỉ chi tiết:</span>
@@ -93,44 +83,54 @@
           </div>
           <div class="info-row">
             <span class="label">Ngày tạo:</span>
-            <span class="value">{{ lot.createdAt }}</span>
+            <span class="value">{{ formatDateTime(lot.createdAt) }}</span>
           </div>
           <div class="info-row">
             <span class="label">Cập nhật:</span>
-            <span class="value">{{ lot.updatedAt }}</span>
+            <span class="value">{{ formatDateTime(lot.updatedAt) }}</span>
           </div>
         </v-card>
 
-        <!-- Box 4: Hành động Phê duyệt -->
         <v-card elevation="2" class="rounded-lg pa-4">
           <div class="font-weight-bold text-subtitle-2 mb-3 border-b pb-2 text-uppercase">
-            Hành động phê duyệt
+            Phê duyệt & ghi chú
           </div>
 
-          <template v-if="lot.status === 'PENDING_VERIFICATION'">
+          <v-textarea
+            v-if="lot.verifyStatus === 'PENDING'"
+            v-model="rejectReason"
+            label="Lý do phê từ chối"
+            rows="2"
+            variant="outlined"
+            density="compact"
+            hide-details
+            class="mb-3"
+          />
+
+          <template
+            v-if="lot.parkingLotStatus === 'PENDING_VERIFICATION' || lot.verifyStatus === 'PENDING'"
+          >
             <div class="d-flex ga-2">
               <v-btn
                 color="success"
-                block
-                class="flex-grow-1 font-weight-bold text-none"
-                prepend-icon="mdi-check"
+                class="flex-grow-1 action-btn"
+                prepend-icon="mdi-check-circle"
                 @click="approveLot"
               >
                 PHÊ DUYỆT BÃI ĐỖ
               </v-btn>
               <v-btn
                 color="error"
-                block
-                class="flex-grow-1 font-weight-bold text-none"
-                prepend-icon="mdi-close"
-                @click="rejectDialog = true"
+                class="flex-grow-1 action-btn"
+                prepend-icon="mdi-close-circle"
+                @click="rejectLot"
               >
                 TỪ CHỐI BÃI ĐỖ
               </v-btn>
             </div>
           </template>
 
-          <template v-else-if="lot.status === 'ACTIVE'">
+          <template v-else-if="lot.verifyStatus === 'APPROVED'">
             <v-alert
               type="success"
               variant="tonal"
@@ -138,19 +138,9 @@
               class="mb-3 text-caption"
               text="Bãi đỗ này đã được phê duyệt và đang hoạt động."
             />
-            <v-btn
-              color="warning"
-              block
-              variant="outlined"
-              prepend-icon="mdi-lock"
-              size="small"
-              @click="suspendLot"
-            >
-              Tạm khoá bãi đỗ này
-            </v-btn>
           </template>
 
-          <template v-else-if="lot.status === 'REJECTED'">
+          <template v-else-if="lot.verifyStatus === 'REJECTED'">
             <v-alert
               type="error"
               variant="tonal"
@@ -158,33 +148,23 @@
               class="text-caption"
               text="Yêu cầu bãi đỗ này đã bị từ chối."
             />
+            <div v-if="lot.verifyStatus === 'REJECTED' && rejectReason" class="reject-reason-box">
+              <div class="reject-reason-title">Nguyên nhân từ chối:</div>
+              <div class="reject-reason">
+                {{ rejectReason }}
+              </div>
+            </div>
           </template>
         </v-card>
       </v-col>
     </v-row>
 
-    <v-dialog v-model="rejectDialog" max-width="480">
-      <v-card class="rounded-lg pa-4">
-        <v-card-title class="font-weight-bold px-0 text-subtitle-1">
-          Lý do từ chối phê duyệt
-        </v-card-title>
-        <v-card-text class="px-0 py-2">
-          <v-textarea
-            v-model="rejectReason"
-            label="Nhập lý do cụ thể *"
-            rows="3"
-            variant="outlined"
-            density="compact"
-            placeholder="Ví dụ: Hình ảnh mờ, Tọa độ bản đồ bị sai vị trí..."
-          />
+    <v-dialog v-model="isDialogOpen" max-width="900px">
+      <v-card class="bg-grey-darken-4">
+        <v-card-text class="pa-2 text-right">
+          <v-btn icon="mdi-close" variant="text" color="white" @click="isDialogOpen = false" />
+          <v-img :src="getImageUrl(currentImage)" contain max-height="80vh"></v-img>
         </v-card-text>
-        <v-card-actions class="px-0">
-          <v-spacer />
-          <v-btn variant="text" @click="rejectDialog = false">Hủy</v-btn>
-          <v-btn color="error" :disabled="!rejectReason.trim()" @click="confirmReject">
-            Xác nhận Từ chối
-          </v-btn>
-        </v-card-actions>
       </v-card>
     </v-dialog>
   </v-container>
@@ -198,46 +178,52 @@
   import { formatCurrency } from '@/utils/formatter.ts';
   import { useToastStore } from '@/store/toast.js';
   import ParkingLotApi from '@/api/parking-lot-api.ts';
+  import { getImageUrl } from '@/utils/images.ts';
 
   const toast = useToastStore();
   const route = useRoute();
-  const rejectDialog = ref(false);
   const rejectReason = ref('');
   let map: L.Map | null = null;
+  const isDialogOpen = ref(false);
+  const currentImage = ref('');
 
   const lot = ref({
-    id: 101,
-    name: 'Bãi đỗ Sông Hồng',
-    ownerName: 'Owner #505',
-    status: 'PENDING_VERIFICATION',
-    capacity: 100,
-    availableSlots: 8,
-    priceDefault: 50000,
-    address: '123 Đường Trần Hưng Đạo, Hoàn Kiếm, Hà Nội',
-    createdAt: '15/10/2023',
-    updatedAt: '16/10/2023',
-    lat: 21.02851,
-    lng: 105.8542,
-    images: [
-      'https://picsum.photos/300/200?random=1',
-      'https://picsum.photos/300/200?random=2',
-      'https://picsum.photos/300/200?random=3',
-      'https://picsum.photos/300/200?random=4',
-      'https://picsum.photos/300/200?random=5',
-      'https://picsum.photos/300/200?random=6',
-    ],
+    parkingLotId: '',
+    verificationId: '',
+    name: '',
+    ownerName: '',
+    verifyStatus: '',
+    parkingLotStatus: '',
+    capacity: '',
+    availableSlots: '',
+    priceDefault: '',
+    address: '',
+    createdAt: '',
+    updatedAt: '',
+    lat: '',
+    lng: '',
+    images: [],
   });
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'ACTIVE':
+      case 'APPROVED':
         return 'success';
-      case 'PENDING_VERIFICATION':
+      case 'PENDING':
         return 'warning';
       case 'REJECTED':
         return 'error';
-      default:
-        return 'grey';
+    }
+  };
+
+  const getStatusText = (status: string) => {
+    switch (status) {
+      case 'APPROVED':
+        return 'Đã duyệt';
+      case 'PENDING':
+        return 'Chờ duyệt';
+      case 'REJECTED':
+        return 'Bị từ chối';
     }
   };
 
@@ -263,27 +249,50 @@
     marker
       .bindPopup(
         `
-      <div style="font-size: 13px;">
-        <b>Tọa độ:</b><br/>
-        Lat: ${lot.value.lat}<br/>
-        Long: ${lot.value.lng}
-      </div>
-    `,
+        <div style="font-size: 13px;">
+          <b>Tọa độ:</b><br/>
+          Lat: ${lot.value.lat}<br/>
+          Long: ${lot.value.lng}
+        </div>
+      `,
       )
       .openPopup();
   };
 
-  const approveLot = () => {
-    lot.value.status = 'ACTIVE';
+  const handleVerify = async ({ api, note = '', successMessage }) => {
+    try {
+      const payload = {
+        parkingLotId: lot.value.parkingLotId,
+        verificationId: lot.value.verificationId,
+        note,
+      };
+
+      await api(payload);
+      await getApprovalParkingLotDetail(lot.value.parkingLotId);
+      toast.triggerToast(successMessage, 'success');
+    } catch (error) {
+      const errorMessage =
+        error?.response?.data?.message || error?.message || 'Có lỗi xảy ra, vui lòng thử lại';
+      toast.triggerToast(errorMessage, 'error');
+    }
   };
 
-  const confirmReject = () => {
-    lot.value.status = 'REJECTED';
-    rejectDialog.value = false;
-  };
+  const approveLot = () =>
+    handleVerify({
+      api: ParkingLotApi.verifyParkingLot,
+      successMessage: 'Đã phê duyệt bãi đỗ',
+    });
 
-  const suspendLot = () => {
-    lot.value.status = 'SUSPENDED';
+  const rejectLot = async () => {
+    if (!rejectReason.value) {
+      toast.triggerToast('Lý do từ chối không được bỏ trống', 'error');
+      return;
+    }
+    await handleVerify({
+      api: ParkingLotApi.rejectParkingLot,
+      note: rejectReason.value,
+      successMessage: 'Đã từ chối phê duyệt bãi đỗ',
+    });
   };
 
   const getApprovalParkingLotDetail = async (parkingLotId: number) => {
@@ -291,10 +300,12 @@
     try {
       const response = await ParkingLotApi.getApprovalParkingLotDetail(parkingLotId);
       lot.value = {
-        id: response.parkingLotId,
+        parkingLotId: response.parkingLotId,
         name: response.parkingLotName,
+        verificationId: response.verificationId,
         ownerName: response.ownerName,
-        status: response.parkingLotName,
+        verifyStatus: response.verifyStatus,
+        parkingLotStatus: response.parkingLotStatus,
         capacity: response.capacity,
         availableSlots: response.availableSlots,
         priceDefault: response.priceDefault,
@@ -305,10 +316,44 @@
         lng: response.lng,
         images: response.images,
       };
+      rejectReason.value = response.note;
     } catch (e) {
       toast.triggerToast(e, 'error');
     }
   };
+
+  function openPreview(imgUrl: string) {
+    currentImage.value = imgUrl;
+    isDialogOpen.value = true;
+  }
+
+  function formatDateTime(utcString: string, timezone = 'Asia/Ho_Chi_Minh') {
+    if (!utcString) return '';
+    const d = new Date(utcString);
+    if (isNaN(d.getTime())) return utcString;
+
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone,
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).formatToParts(d);
+
+    const get = (type) => parts.find((p) => p.type === type)?.value;
+
+    const day = get('day');
+    const month = get('month');
+    const year = get('year');
+    const hour = get('hour') === '24' ? '00' : get('hour');
+    const minute = get('minute');
+    const second = get('second');
+
+    return `${day}/${month}/${year} ${hour}:${minute}:${second}`;
+  }
 
   onMounted(async () => {
     await getApprovalParkingLotDetail(route.params.id);
@@ -363,5 +408,37 @@
         color: #1976d2 !important;
       }
     }
+  }
+
+  :deep(.v-btn) {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .action-btn {
+    height: 30px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    border-radius: 6px !important;
+  }
+
+  .reject-reason-box {
+    margin-top: 10px;
+    background-color: #f3dfe1;
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+
+  .reject-reason-title {
+    color: #c62828;
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+
+  .reject-reason {
+    margin: 0;
+    padding-left: 18px;
+    color: #5d1a1a;
   }
 </style>
