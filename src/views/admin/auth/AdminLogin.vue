@@ -79,6 +79,7 @@
   import { useRouter } from 'vue-router';
   import pages from '@/router/pages.ts';
   import { useToastStore } from '@/store/toast.js';
+  import { getHomeByRole } from '@/utils/route-helper.ts';
 
   const auth = useAuth();
   const router = useRouter();
@@ -116,7 +117,7 @@
 
       auth.setToken(rawToken);
       await auth.fetchUserProfile();
-      await router.push(pages.adminHome.path);
+      await router.push(getHomeByRole(auth.user?.role));
     } catch (error) {
       const errorMessage =
         error?.response?.data?.message || 'Đăng nhập thất bại, vui lòng thử lại!';

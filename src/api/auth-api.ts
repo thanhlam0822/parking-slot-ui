@@ -16,6 +16,11 @@ class AuthApi {
     });
     return data;
   }
+
+  async getTotalOwnerRegister() {
+    const { data } = await request.get('/auth/get-total-owner-register');
+    return data;
+  }
 }
 
 export default new AuthApi();

@@ -1,5 +1,6 @@
 const APPROVAL_PATH = '/admin/approval-parking-lot';
 const pages = {
+  forbidden: { name: 'Forbidden', path: '/forbidden' },
   adminLogin: { name: 'Admin login', path: '/login' },
   adminLayout: { name: 'Admin Layout', path: '/admin' },
   adminHome: { name: 'Admin home', path: '/admin/home', meta: { title: 'Trang chủ' } },
@@ -23,12 +24,25 @@ const pages = {
   approvalParkingLot: {
     name: 'Approval Parking Lot',
     path: APPROVAL_PATH,
-    meta: { title: 'Phê duyệt bãi đỗ xe' },
+    meta: { title: 'Phê duyệt bãi đỗ xe', roles: ['ADMIN'] },
   },
   approvalParkingLotDetail: {
     name: 'Approval Parking Lot Detail',
     path: '/admin/approval-parking-lot-detail/:id',
-    meta: { title: 'Chi tiết bãi đỗ xe', showBack: true, backPath: APPROVAL_PATH },
+    meta: {
+      title: 'Chi tiết bãi đỗ xe',
+      showBack: true,
+      backPath: APPROVAL_PATH,
+      roles: ['ADMIN'],
+    },
+  },
+  systemAdminHome: {
+    name: 'System Admin Home',
+    path: '/admin/system-dashboard',
+    meta: {
+      title: 'Quản trị hệ thống',
+      roles: ['ADMIN'],
+    },
   },
 };
 

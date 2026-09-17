@@ -12,11 +12,19 @@ import RegisterParkingLot from '../views/admin/parking_lot/RegisterParkingLot.vu
 import ParkingLot from '../views/admin/parking_lot/ParkingLot.vue';
 import ApprovalParkingLot from '../views/admin/parking_lot/ApprovalParkingLot.vue';
 import ApprovalParkingLotDetail from '../views/admin/parking_lot/ApprovalParkingLotDetail.vue';
+import Forbidden from '../views/Forbidden.vue';
+import { getHomeByRole } from '../utils/route-helper.ts';
+import SystemAdminHome from '../views/admin/auth/SystemAdminHome.vue';
 
 const routes = [
   {
     path: '/',
     redirect: pages.adminLogin.path,
+  },
+  {
+    ...pages.forbidden,
+    component: Forbidden,
+    meta: { public: false },
   },
   {
     ...pages.adminLogin,
@@ -57,6 +65,10 @@ const routes = [
         ...pages.approvalParkingLotDetail,
         component: ApprovalParkingLotDetail,
       },
+      {
+        ...pages.systemAdminHome,
+        component: SystemAdminHome,
+      },
     ],
   },
   {
@@ -77,7 +89,7 @@ router.beforeEach(async (to) => {
 
   if (to.meta.public) {
     if (token && !isTokenExpired(token) && to.path === pages.adminLogin.path) {
-      return pages.adminHome.path;
+      return getHomeByRole(auth.user?.role);
     }
     return true;
   }
@@ -91,7 +103,28 @@ router.beforeEach(async (to) => {
     }
 
     if (to.path !== pages.adminLogin.path) {
-      return pages.adminLogin.path;
+      return {
+        path: pages.adminLogin.path,
+        query: { redirect: to.fullPath },
+      };
+    }
+    return true;
+  }
+
+  const requiredRoles = to.meta.roles as string[] | undefined;
+
+  if (requiredRoles?.length) {
+    const userRole = auth.user?.role || '';
+
+    if (to.path === pages.forbidden.path) {
+      return true;
+    }
+
+    if (!requiredRoles.includes(userRole)) {
+      return {
+        path: pages.forbidden.path,
+        query: { from: to.fullPath },
+      };
     }
   }
 

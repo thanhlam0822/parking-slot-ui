@@ -13,8 +13,14 @@ export const menuItems: MenuItem[] = [
     title: 'Trang chủ',
     icon: 'mdi-home-outline',
     to: pages.adminHome?.path,
+    roles: ['OWNER']
   },
-
+  {
+    title: 'Trang chủ',
+    icon: 'mdi-home-outline',
+    to: pages.systemAdminHome?.path, // '/admin'
+    roles: ['ADMIN'],
+  },
   // CHỨC NĂNG DÀNH CHO OWNER
   {
     header: 'Chức năng chủ bãi đỗ',

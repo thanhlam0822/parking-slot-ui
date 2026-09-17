@@ -145,6 +145,22 @@ class ParkingLotApi {
     );
     return data;
   }
-}
 
+  async getSystemAdminStat() {
+    const { data } = await request.get('/parking-lot-service/parking-lot/system-admin-stat');
+    return data;
+  }
+
+  async getAllActiveParkingLots() {
+    const { data } = await request.get(
+      '/parking-lot-service/parking-lot/get-all-active-parking-lots',
+    );
+    return data;
+  }
+
+  async getRevenueByMonth() {
+    const { data } = await request.get('/parking-lot-service/parking-lot-revenue/get-revenue-by-month');
+    return data;
+  }
+}
 export default new ParkingLotApi();
