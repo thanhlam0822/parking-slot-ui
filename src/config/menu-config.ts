@@ -50,12 +50,12 @@ export const menuItems: MenuItem[] = [
     to: pages.approvalParkingLot?.path,
     roles: ['ADMIN'],
   },
-  {
-    title: 'Quản lý tất cả bãi đỗ',
-    icon: 'mdi-parking',
-    to: pages.parkingLotManagement?.path,
-    roles: ['ADMIN'],
-  },
+  // {
+  //   title: 'Quản lý tất cả bãi đỗ',
+  //   icon: 'mdi-parking',
+  //   to: pages.parkingLotManagement?.path,
+  //   roles: ['ADMIN'],
+  // },
 ];
 
 export const footerItems: MenuItem[] = [
